@@ -5,6 +5,10 @@ import { SkipLink } from "@/components/navigation/SkipLink";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { RenderEngine } from "@/components/three/core/RenderEngine";
+import { SmoothScroll } from "@/components/animations/SmoothScroll";
+import { CustomCursor } from "@/components/interaction/CustomCursor";
+import { DisplayModeToggle } from "@/components/navigation/DisplayModeToggle";
+import { MotionProvider } from "@/components/animations/MotionProvider";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = rootMetadata;
@@ -14,11 +18,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${instrumentSerif.variable}`}>
       <body>
-        <SkipLink targetId="main" />
-        <SiteHeader />
-        {children}
-        <SiteFooter />
+        <MotionProvider>
+          <SkipLink targetId="main" />
+          <div className="page-frame" aria-hidden="true" />
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+          <DisplayModeToggle />
+        </MotionProvider>
         <RenderEngine />
+        <SmoothScroll />
+        <CustomCursor />
       </body>
     </html>
   );

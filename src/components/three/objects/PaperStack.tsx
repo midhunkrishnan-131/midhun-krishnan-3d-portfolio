@@ -19,14 +19,14 @@ import {
   createPageGeometry,
   PAGE_THICKNESS,
 } from "@/components/three/objects/pageGeometry";
-import { pointer } from "@/lib/three/pointer";
-import { damp, pinProgress } from "@/lib/three/progress";
+import { pointer, pointerSpeed } from "@/lib/three/pointer";
+import { damp } from "@/lib/three/progress";
 
 interface PaperStackProps {
   count: number;
   tier: PerfTier;
   animate: boolean;
-  scroll: RefObject<HTMLElement | null>;
+  progress: RefObject<number>;
   active: RefObject<boolean>;
 }
 
@@ -54,13 +54,13 @@ export function PaperStack({
   count,
   tier,
   animate,
-  scroll,
+  progress,
   active,
 }: PaperStackProps) {
   const groupRef = useRef<Group>(null);
   const meshRef = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
-  const smooth = useRef({ p: -1 });
+  const smooth = useRef({ p: -1, breeze: 0 });
 
   const geometry = useMemo(() => {
     const g = createPageGeometry();
@@ -110,7 +110,7 @@ export function PaperStack({
     const camera = state.camera as PerspectiveCamera;
 
     // Damped scroll progress gives a scrubbed, inertial feel and stays fully reversible.
-    const target = animate ? pinProgress(scroll.current) : STILL_PROGRESS;
+    const target = animate ? progress.current : STILL_PROGRESS;
     const s = smooth.current;
     s.p = s.p < 0 || !animate ? target : lerp(s.p, target, damp(5, delta));
     const p = s.p;
@@ -118,7 +118,10 @@ export function PaperStack({
     const uniforms = paperUniformsOf(mesh.material);
     if (uniforms) {
       uniforms.uTime.value = t;
-      uniforms.uFlutter.value = animate ? 1 : 0;
+      // Mouse: moving the cursor is a breeze — the faster it moves, the more the pages flutter.
+      const gust = animate && pointer.enabled ? pointerSpeed() : 0;
+      s.breeze = lerp(s.breeze, gust, damp(gust > s.breeze ? 6 : 1.5, delta));
+      uniforms.uFlutter.value = animate ? 1 + s.breeze * 3.5 : 0;
     }
 
     const fan = win(p, 0, 0.28);
@@ -128,7 +131,7 @@ export function PaperStack({
       "aCurl",
     ) as InstancedBufferAttribute;
     const occ = mesh.geometry.getAttribute("aOcc") as InstancedBufferAttribute;
-    const gap = PAGE_THICKNESS * 1.6;
+    const gap = PAGE_THICKNESS * 2.6;
 
     for (let i = 0; i < pages.length; i++) {
       const pg = pages[i];
@@ -151,7 +154,7 @@ export function PaperStack({
       dummy.position.set(
         lerp(0, pg.flyX, fly * fly),
         lerp(breathe * 0.03 + (pg.k - 0.5) * 0.12 * fan, pg.flyY, fly * fly),
-        z + fly * fly * 1.6,
+        z + fly * fly * 1.15,
       );
       dummy.rotation.set(
         pg.lean + fly * pg.spin,
@@ -188,27 +191,29 @@ export function PaperStack({
     const k = animate ? damp(3, delta) : 1;
     const baseX = wide ? 1.35 : -0.25;
     const baseY = wide ? -0.05 : 0.95;
+    // The stack eases away from the pointer — blank paper that resists a probe, not a toy that chases it.
+    const resist = animate && pointer.enabled ? 1 : 0;
     group.position.x = lerp(
       group.position.x,
-      lerp(baseX, wide ? 0.9 : -0.4, dolly),
+      lerp(baseX, wide ? 0.9 : -0.4, dolly) - resist * pointer.x * 0.22,
       k,
     );
-    group.position.y = lerp(group.position.y, lerp(baseY, 0.2, dolly), k);
+    group.position.y = lerp(
+      group.position.y,
+      lerp(baseY, 0.2, dolly) - resist * pointer.y * 0.14,
+      k,
+    );
     group.scale.setScalar(wide ? 1.12 : 0.74);
-    group.rotation.x = lerp(
-      group.rotation.x,
-      lerp(-0.3, -0.08, separate) - pointer.y * 0.1,
-      k,
-    );
+    group.rotation.x = lerp(group.rotation.x, lerp(-0.3, -0.08, separate), k);
     group.rotation.y = lerp(
       group.rotation.y,
-      lerp(0.3, 0.85, separate) + p * 0.2 + pointer.x * 0.18,
+      lerp(0.3, 0.85, separate) + p * 0.2 + s.breeze * pointer.x * 0.12,
       k,
     );
     group.rotation.z = lerp(group.rotation.z, lerp(0.12, 0, fan), k);
 
     camera.position.set(
-      lerp(camera.position.x, pointer.x * 0.15, k),
+      lerp(camera.position.x, 0, k),
       lerp(camera.position.y, lerp(0.3, 0.05, dolly), k),
       lerp(camera.position.z, lerp(6.4, 4.1, dolly), k),
     );

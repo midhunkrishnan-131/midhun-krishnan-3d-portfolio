@@ -2,8 +2,8 @@
 
 import { PerformanceMonitor, View } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
-import { isGlForced } from "@/lib/three/capabilities";
+import { useEffect } from "react";
+import { gsap } from "@/lib/animations/gsap";
 import { useRenderStore } from "@/stores/renderStore";
 import { WebGLErrorBoundary } from "@/components/three/core/WebGLErrorBoundary";
 
@@ -20,36 +20,50 @@ function FrameClear() {
  * Last-resort guard: if the first rendered frames are far over budget (e.g. an undetected
  * software renderer), give up on 3D and let every slot show its static fallback.
  */
-function FrameBudgetGuard() {
+/**
+ * A canvas unmount (3D → Flat) fires webglcontextlost. That is intentional, not a
+ * device failure — ignoring it is what lets the user switch back to 3D.
+ */
+function ContextGuard() {
+  const gl = useThree((s) => s.gl);
   const setFailed = useRenderStore((s) => s.setFailed);
-  const samples = useRef<number[]>([]);
-  const forced =
-    typeof window !== "undefined" &&
-    window.location.search.includes("gl=force");
-  useFrame(() => {
-    const list = samples.current;
-    if (list.length > 40 || isGlForced()) return;
-    list.push(performance.now());
-    if (list.length === 40) {
-      const avg = (list[39] - list[10]) / 29;
-      if (avg > 120) setFailed();
-    }
-  });
+  useEffect(() => {
+    const el = gl.domElement;
+    let unmounted = false;
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      if (unmounted) return;
+      if (useRenderStore.getState().displayMode !== "3d") return;
+      setFailed();
+    };
+    el.addEventListener("webglcontextlost", onLost);
+    return () => {
+      unmounted = true;
+      el.removeEventListener("webglcontextlost", onLost);
+    };
+  }, [gl, setFailed]);
   return null;
 }
 
-/** In "demand" mode (reduced motion / nothing visible) still re-render when the page scrolls or resizes. */
-function DemandInvalidator() {
-  const invalidate = useThree((s) => s.invalidate);
+/**
+ * Single RAF: the canvas runs with frameloop="never" and is advanced from gsap.ticker — the
+ * same clock that drives Lenis and ScrollTrigger. It only renders while a scene is on screen
+ * (plus one clearing frame after the last one leaves); with reduced motion it renders only
+ * when the page scrolls or resizes.
+ */
+function TickerDriver() {
+  const advance = useThree((s) => s.advance);
   useEffect(() => {
-    const onChange = () => invalidate();
-    window.addEventListener("scroll", onChange, { passive: true });
-    window.addEventListener("resize", onChange);
-    return () => {
-      window.removeEventListener("scroll", onChange);
-      window.removeEventListener("resize", onChange);
+    const tick = (time: number) => {
+      const { displayMode } = useRenderStore.getState();
+      if (displayMode !== "3d") return;
+      advance(time);
     };
-  }, [invalidate]);
+    gsap.ticker.add(tick);
+    return () => {
+      gsap.ticker.remove(tick);
+    };
+  }, [advance]);
   return null;
 }
 
@@ -61,12 +75,8 @@ function DemandInvalidator() {
 export default function SceneCanvas() {
   const tier = useRenderStore((s) => s.caps?.tier ?? "low");
   const dpr = useRenderStore((s) => s.dpr);
-  const visible = useRenderStore((s) => s.visible);
-  const reducedMotion = useRenderStore((s) => s.reducedMotion);
   const setDpr = useRenderStore((s) => s.setDpr);
   const setFailed = useRenderStore((s) => s.setFailed);
-
-  const frameloop = visible > 0 && !reducedMotion ? "always" : "demand";
 
   return (
     <Canvas
@@ -74,7 +84,7 @@ export default function SceneCanvas() {
       className="!pointer-events-none !fixed !inset-0 !z-0 !h-svh !w-screen"
       dpr={dpr}
       shadows={tier === "low" ? false : "percentage"}
-      frameloop={frameloop}
+      frameloop="never"
       gl={{
         antialias: tier !== "low",
         alpha: true,
@@ -82,14 +92,6 @@ export default function SceneCanvas() {
       }}
       onCreated={({ gl }) => {
         gl.setClearColor(0x000000, 0);
-        gl.domElement.addEventListener(
-          "webglcontextlost",
-          (event) => {
-            event.preventDefault();
-            setFailed();
-          },
-          { once: true },
-        );
       }}
     >
       <WebGLErrorBoundary onError={setFailed}>
@@ -97,13 +99,10 @@ export default function SceneCanvas() {
           onDecline={() => setDpr(useRenderStore.getState().dpr - 0.25)}
           onIncline={() => setDpr(useRenderStore.getState().dpr + 0.25)}
           flipflops={3}
-          onFallback={() => {
-            if (!isGlForced()) setFailed();
-          }}
         />
-        <FrameBudgetGuard />
+        <ContextGuard />
         <FrameClear />
-        <DemandInvalidator />
+        <TickerDriver />
         <View.Port />
       </WebGLErrorBoundary>
     </Canvas>

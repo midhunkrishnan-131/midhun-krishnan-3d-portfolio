@@ -3,8 +3,9 @@ import { getSection } from "@/data/navigation";
 import { Container } from "@/components/layout/Container";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { Heading } from "@/components/ui/Heading";
-import { Tag } from "@/components/ui/Tag";
+import { SkillPillList } from "@/components/sections/SkillPillList";
 import { SceneSlot } from "@/components/three/core/SceneSlot";
+import { CardArranger } from "@/components/interaction/CardArranger";
 import { FocusTarget } from "@/components/sections/FocusTarget";
 import { SceneFallback } from "@/components/sections/SceneFallback";
 
@@ -16,55 +17,58 @@ export function SkillsSection() {
     <section
       id={section.id}
       aria-labelledby={headingId}
+      data-section={section.id}
       className="relative border-t border-line py-(--section-space)"
     >
       <Container size="wide">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
+        <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-8">
           <SceneSlot
             scene="skills"
             fallback={<SceneFallback scene="skills" />}
-            className="aspect-square w-full lg:order-2 lg:col-span-6 lg:col-start-7 lg:aspect-auto lg:h-[80svh]"
+            className="aspect-[5/4] max-h-[min(62svh,26rem)] w-full lg:sticky lg:top-[calc(var(--header-height)+2rem)] lg:order-2 lg:col-span-6 lg:col-start-7 lg:aspect-auto lg:h-[min(70svh,42rem)] lg:max-h-none"
           />
-          <div className="flex flex-col gap-10 lg:order-1 lg:col-span-6">
-            <header className="flex flex-col gap-6">
-              <Eyebrow number={section.number}>Toolkit</Eyebrow>
-              <Heading level={2} id={headingId}>
-                {section.title}
-              </Heading>
-              <p className="text-paper-dim">
-                Grouped by what my work and studies actually involve. Items
-                marked “to confirm” are mentioned in my project notes but not
-                yet confirmed.
-              </p>
-            </header>
-            <ul className="flex flex-col border-t border-line">
-              {skillGroups.map((group) => (
-                <li key={group.id} className="border-b border-line">
-                  <FocusTarget kind="skillGroup" id={group.id} className="py-6">
-                    <h3 className="mb-4 text-lead font-medium text-paper transition-colors group-hover/focus:text-ember-soft">
-                      {group.title}
-                    </h3>
-                    <ul
-                      className="flex flex-wrap gap-2"
-                      aria-label={group.title}
+          <div className="flex flex-col lg:order-1 lg:col-span-6">
+            <CardArranger
+              id="skills-arrange"
+              order={skillGroups.map((group) => group.id)}
+            >
+              <header className="sticky top-[var(--header-height)] z-10 flex flex-col gap-6 bg-ink-950 pt-1 pb-8">
+                <Eyebrow number={section.number}>Toolkit</Eyebrow>
+                <Heading level={2} id={headingId}>
+                  {section.title}
+                </Heading>
+                <p data-reveal="fade" className="text-paper-dim">
+                  Grouped by what my work and studies actually involve. Items
+                  marked “to confirm” are mentioned in my project notes but not
+                  yet confirmed.
+                </p>
+              </header>
+              <ul className="flex flex-col border-t border-line">
+                {skillGroups.map((group) => (
+                  <li key={group.id}>
+                    <div
+                      data-arrange-item
+                      data-arrange-id={group.id}
+                      className="relative border-b border-line bg-ink-950"
                     >
-                      {group.items.map((item) => (
-                        <li key={item.name}>
-                          <Tag tone={item.confirmed ? "neutral" : "muted"}>
-                            {item.name}
-                            {item.confirmed ? null : (
-                              <span className="ml-1 normal-case">
-                                (to confirm)
-                              </span>
-                            )}
-                          </Tag>
-                        </li>
-                      ))}
-                    </ul>
-                  </FocusTarget>
-                </li>
-              ))}
-            </ul>
+                      <FocusTarget
+                        kind="skillGroup"
+                        id={group.id}
+                        className="py-6"
+                      >
+                        <h3 className="mb-4 text-lead font-medium text-paper transition-colors group-hover/focus:text-ember-soft">
+                          {group.title}
+                        </h3>
+                        <SkillPillList
+                          title={group.title}
+                          items={group.items}
+                        />
+                      </FocusTarget>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </CardArranger>
           </div>
         </div>
       </Container>

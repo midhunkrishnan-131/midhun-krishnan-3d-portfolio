@@ -21,6 +21,7 @@ import {
   breadcrumbId,
   canonicalUrl,
   homeDescription,
+  indexPageDescription,
   personDescription,
   projectPath,
   projectUrl,
@@ -31,6 +32,22 @@ import {
 const personRef = { "@id": PERSON_ID } as const;
 const websiteRef = { "@id": WEBSITE_ID } as const;
 
+function personAddress() {
+  const [locality, region, country] = site.location
+    .split(",")
+    .map((part) => part.trim());
+  return {
+    "@type": "PostalAddress" as const,
+    addressLocality: locality,
+    addressRegion: region,
+    addressCountry: country === "India" ? "IN" : country,
+  };
+}
+
+function personSameAs(): string[] {
+  return [site.contact.github, site.contact.linkedin];
+}
+
 export function buildPerson(): Person {
   return {
     "@type": "Person",
@@ -39,7 +56,10 @@ export function buildPerson(): Person {
     url: SITE_URL,
     description: personDescription,
     jobTitle: [...site.roles],
-    sameAs: [site.contact.github],
+    email: site.contact.email,
+    telephone: site.contact.phone,
+    address: personAddress(),
+    sameAs: personSameAs(),
     mainEntityOfPage: { "@id": PROFILE_PAGE_ID },
   };
 }
@@ -191,6 +211,36 @@ export function buildProjectsIndexGraph(): Graph {
         { name: "Projects", path },
       ]),
       ...projects.map((project) => buildProjectWork(project)),
+    ],
+  };
+}
+
+/** Complete archive index: collection page with breadcrumb linking all chapters and sections. */
+export function buildIndexPageGraph(): Graph {
+  const path = "/index";
+  const url = canonicalUrl(path);
+  const collection: CollectionPage = {
+    "@type": "CollectionPage",
+    "@id": `${url}#page`,
+    url,
+    name: `Index — ${site.name}`,
+    description: indexPageDescription(),
+    inLanguage: "en",
+    isPartOf: websiteRef,
+    author: personRef,
+    breadcrumb: { "@id": breadcrumbId(path) },
+  };
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildPerson(),
+      buildWebsite(),
+      collection,
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Index", path },
+      ]),
     ],
   };
 }

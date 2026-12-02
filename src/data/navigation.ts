@@ -1,6 +1,6 @@
 import type { NavLink, SectionNavItem } from "@/types/navigation";
 
-/** The eleven homepage chapters, in page order. Single source for nav, footer and section ids. */
+/** The thirteen homepage chapters, in page order. Single source for nav, footer and section ids. */
 export const sections = [
   {
     id: "hero",
@@ -8,12 +8,12 @@ export const sections = [
     label: "Prologue",
     title: "A Story Still Being Written",
   },
-  { id: "about", number: "02", label: "About me", title: "About me" },
+  { id: "about", number: "02", label: "Before technology", title: "About me" },
   {
     id: "beginning",
     number: "03",
-    label: "The beginning",
-    title: "The beginning",
+    label: "The decision",
+    title: "The decision",
   },
   {
     id: "struggle",
@@ -22,47 +22,56 @@ export const sections = [
     title: "The struggle",
   },
   {
-    id: "blackbox-learning",
+    id: "icici-prudential",
     number: "05",
-    label: "BlackBox Learning",
-    title: "BlackBox Learning",
+    label: "ICICI Prudential",
+    title: "IT support at ICICI Prudential",
+  },
+  {
+    id: "blackbox-learning",
+    number: "06",
+    label: "Midhun's AI Journey",
+    title: "Midhun's AI Journey",
   },
   {
     id: "bca",
-    number: "06",
+    number: "07",
     label: "BCA Computer Science",
     title: "BCA Computer Science",
   },
   {
     id: "perception",
-    number: "07",
+    number: "08",
     label: "SEO at Perception",
     title: "SEO internship at Perception",
   },
   {
+    id: "myx",
+    number: "09",
+    label: "MYX AI",
+    title: "MYX AI — cyber defense",
+  },
+  {
     id: "projects",
-    number: "08",
+    number: "10",
     label: "Project universe",
     title: "Interactive project universe",
   },
-  { id: "skills", number: "09", label: "Skills", title: "Skills" },
+  { id: "skills", number: "11", label: "Skills", title: "Skills" },
   {
     id: "future",
-    number: "10",
-    label: "Future vision",
-    title: "Future vision",
+    number: "12",
+    label: "The future",
+    title: "The future",
   },
-  { id: "contact", number: "11", label: "Contact", title: "Contact" },
+  { id: "contact", number: "13", label: "Contact", title: "Contact" },
 ] as const satisfies readonly SectionNavItem[];
 
 export const sectionHref = (id: SectionNavItem["id"]): string => `/#${id}`;
 
-/**
- * Header quick links. "Projects" points at the project universe section until the
- * /projects index ships in Phase 7.
- */
+/** Header quick links. "Projects" opens the project catalogue. */
 export const primaryLinks: readonly NavLink[] = [
-  { href: sectionHref("projects"), label: "Projects" },
+  { href: "/projects", label: "Projects" },
   { href: sectionHref("contact"), label: "Contact" },
 ];
 

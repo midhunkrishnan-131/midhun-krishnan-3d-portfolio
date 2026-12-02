@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ScrollTrigger } from "@/lib/animations/gsap";
 import { useRenderStore } from "@/stores/renderStore";
 import { cn } from "@/lib/utils/cn";
 import type { SceneKey } from "@/types/three";
@@ -26,6 +27,12 @@ interface SceneSlotProps {
   preload?: string;
   /** id of the element whose scroll drives the scene (e.g. a pinned section); defaults to the slot. */
   scrollTargetId?: string;
+  /** "pass": 0 entering the bottom → 1 leaving the top. "pin": 0 → 1 across a sticky section. */
+  progressMode?: "pass" | "pin";
+  /** Frame opens (scales up) as the section arrives. */
+  reveal?: boolean;
+  /** Bound project slug, used by the project-detail scene. */
+  slug?: string;
 }
 
 /**
@@ -38,24 +45,47 @@ export function SceneSlot({
   scene,
   fallback,
   className,
-  preload = "60% 0px",
+  preload = "200% 0px",
   scrollTargetId,
+  progressMode = "pass",
+  reveal = false,
+  slug,
 }: SceneSlotProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLElement | null>(null);
+  const progress = useRef(0);
   const active = useRef(false);
   const [near, setNear] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const webgl = useRenderStore((s) => s.caps?.webgl === true);
   const engineFailed = useRenderStore((s) => s.failed);
-  const enabled = webgl && !failed && !engineFailed;
+  const displayMode = useRenderStore((s) => s.displayMode);
+  const enabled = webgl && !failed && !engineFailed && displayMode === "3d";
+
+  // Reset during render (React's prescribed pattern) so a return to 3D does
+  // not reuse a stale "view is ready" flag and hide the fallback too early.
+  if (!enabled && (ready || near)) {
+    setReady(false);
+    setNear(false);
+  }
 
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !el) return;
-    scrollRef.current =
+    const target =
       (scrollTargetId && document.getElementById(scrollTargetId)) || el;
+    const trigger = ScrollTrigger.create({
+      trigger: target,
+      start: progressMode === "pin" ? "top top" : "top bottom",
+      end: progressMode === "pin" ? "bottom bottom" : "bottom top",
+      onUpdate: (self) => {
+        progress.current = self.progress;
+      },
+      onRefresh: (self) => {
+        progress.current = self.progress;
+      },
+    });
+    progress.current = trigger.progress;
     const { adjustMounted, adjustVisible } = useRenderStore.getState();
     let isNear = false;
     const nearObserver = new IntersectionObserver(
@@ -76,28 +106,41 @@ export function SceneSlot({
     nearObserver.observe(el);
     visibleObserver.observe(el);
     return () => {
+      trigger.kill();
       nearObserver.disconnect();
       visibleObserver.disconnect();
       if (isNear) adjustMounted(-1);
       if (active.current) adjustVisible(-1);
       active.current = false;
     };
-  }, [enabled, preload, scrollTargetId]);
+  }, [enabled, preload, scrollTargetId, progressMode]);
 
   const onReady = useCallback(() => setReady(true), []);
   const onError = useCallback(() => setFailed(true), []);
   const show = enabled && near;
 
+  useEffect(() => {
+    if (show) active.current = true;
+  }, [show]);
+
+  // Hide the fallback immediately once show is true so 3D renders without delay
+  useEffect(() => {
+    if (!show) return;
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [show]);
+
   return (
     <div
       ref={ref}
+      data-reveal={reveal ? "frame" : undefined}
       aria-hidden="true"
       className={cn("pointer-events-none relative", className)}
     >
       <div
         className={cn(
-          "absolute inset-0 transition-opacity duration-(--duration-cinematic) ease-in-out-soft",
-          show && ready ? "opacity-0" : "opacity-100",
+          "absolute inset-0 transition-opacity duration-(--duration-base) ease-in-out-soft",
+          show && ready ? "invisible opacity-0" : "opacity-100",
         )}
       >
         {fallback}
@@ -105,8 +148,9 @@ export function SceneSlot({
       {show ? (
         <SceneView
           scene={scene}
+          slug={slug}
           track={ref}
-          scroll={scrollRef}
+          progress={progress}
           active={active}
           onReady={onReady}
           onError={onError}

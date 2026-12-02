@@ -2,7 +2,7 @@
 
 import { PerspectiveCamera } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import {
   CatmullRomCurve3,
   Group,
@@ -14,8 +14,12 @@ import {
 import { StudioLights } from "@/components/three/core/StudioLights";
 import { useDisposable } from "@/components/three/core/useDisposable";
 import { materials } from "@/components/three/materials/presets";
-import { pointer } from "@/lib/three/pointer";
-import { damp, passProgress } from "@/lib/three/progress";
+import {
+  createScenePointer,
+  pointerOnPlane,
+  readScenePointer,
+} from "@/lib/three/pointer";
+import { damp } from "@/lib/three/progress";
 import type { SceneProps } from "@/types/three";
 
 const THREADS = 7;
@@ -72,6 +76,7 @@ function buildThread(i: number, segments: number): TubeGeometry {
 /** The struggle: a knot of threads that slowly works itself straight as you scroll. */
 export default function StruggleScene({
   track,
+  progress,
   active,
   tier,
   animate,
@@ -83,38 +88,69 @@ export default function StruggleScene({
     () => Array.from({ length: THREADS }, (_, i) => buildThread(i, segments)),
     segments,
   );
-  const [ink, ember] = useDisposable(
-    () => [materials.ink(tier), materials.ember(1.4)],
-    tier,
-  );
+  const [ink, ember] = useDisposable(() => {
+    const base = materials.ink(tier);
+    // Dark lacquer disappears on the black stage; lift the value so the knot reads.
+    base.color.set("#6a6760");
+    const accent = materials.ember(1.4);
+    return [base, accent];
+  }, tier);
   const smooth = useRef(-1);
+  const sp = useMemo(() => createScenePointer(), []);
+  const hit = useMemo(() => new Vector3(), []);
+  const origin = useMemo(() => new Vector3(), []);
+  const hover = useRef(0);
 
   useFrame((state, delta) => {
     const group = groupRef.current;
     if (!group || !active.current) return;
-    const target = animate ? passProgress(track.current) : 0.35;
+    const target = animate ? progress.current : 0.35;
     smooth.current =
       smooth.current < 0 || !animate
         ? target
         : MathUtils.lerp(smooth.current, target, damp(4, delta));
     const resolve = MathUtils.smoothstep(smooth.current, 0.3, 0.78);
+
+    // Mouse: fragments loosen around the pointer, gather toward it, then re-form.
+    readScenePointer(track.current, sp);
+    let near = false;
+    if (sp.inside && animate) {
+      group.updateMatrixWorld();
+      near =
+        pointerOnPlane(
+          sp,
+          state.camera,
+          group.getWorldPosition(origin),
+          hit,
+        ) !== null;
+      if (near) group.worldToLocal(hit);
+    }
+    hover.current = MathUtils.lerp(hover.current, near ? 1 : 0, damp(5, delta));
+    const h = hover.current * resolve;
+    const kk = animate ? damp(6, delta) : 1;
     meshes.current.forEach((mesh, i) => {
       if (!mesh?.morphTargetInfluences) return;
+      const rest = (i - (THREADS - 1) / 2) * 0.22;
+      const f = h * Math.exp(-(((hit.y - rest) / 0.38) ** 2));
       const stagger = MathUtils.clamp(resolve * 1.4 - i * 0.06, 0, 1);
-      mesh.morphTargetInfluences[0] = stagger;
+      // Loosen (drop morph) near the probe, then ease the thread toward it to reassemble.
+      mesh.morphTargetInfluences[0] = stagger * (1 - f * 0.72);
+      mesh.position.x = MathUtils.lerp(mesh.position.x, hit.x * f * 0.22, kk);
+      mesh.position.y = MathUtils.lerp(
+        mesh.position.y,
+        (hit.y - rest) * f * 0.4,
+        kk,
+      );
+      mesh.position.z = MathUtils.lerp(mesh.position.z, f * 0.22, kk);
     });
     const t = animate ? state.clock.elapsedTime : 0;
     const k = animate ? damp(3, delta) : 1;
     group.rotation.y = MathUtils.lerp(
       group.rotation.y,
-      (1 - resolve) * (t * 0.15 + 0.6) + pointer.x * 0.2,
+      (1 - resolve) * (t * 0.15 + 0.6),
       k,
     );
-    group.rotation.x = MathUtils.lerp(
-      group.rotation.x,
-      (1 - resolve) * 0.4 - pointer.y * 0.1,
-      k,
-    );
+    group.rotation.x = MathUtils.lerp(group.rotation.x, (1 - resolve) * 0.4, k);
   });
 
   return (
@@ -127,10 +163,10 @@ export default function StruggleScene({
             key={i}
             ref={(m) => {
               meshes.current[i] = m;
+              if (m && !m.morphTargetInfluences) m.morphTargetInfluences = [0];
             }}
             geometry={geo}
             material={i === 3 ? ember : ink}
-            morphTargetInfluences={[0]}
           />
         ))}
       </group>

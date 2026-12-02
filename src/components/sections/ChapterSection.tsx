@@ -16,6 +16,8 @@ interface ChapterSectionProps {
   /** Put the scene on the left on wide screens. */
   reverse?: boolean;
   children?: ReactNode;
+  /** Non-3D media (e.g. the About avatar). Never used as a WebGL scene. */
+  aside?: ReactNode;
 }
 
 /**
@@ -27,25 +29,30 @@ export function ChapterSection({
   scene,
   reverse = false,
   children,
+  aside,
 }: ChapterSectionProps) {
   const section = getSection(chapter.id);
   const headingId = `${section.id}-heading`;
   return (
     <section
       id={section.id}
+      data-section={section.id}
       aria-labelledby={headingId}
       className="relative border-t border-line py-(--section-space)"
     >
       <Container size="wide">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
+        <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-8">
           <div
+            data-parallax="copy"
             className={cn(
               "flex flex-col gap-8 lg:col-span-5",
               scene
                 ? reverse
                   ? "lg:order-2 lg:col-start-8"
                   : ""
-                : "lg:col-span-8",
+                : aside
+                  ? ""
+                  : "lg:col-span-8",
             )}
           >
             <Eyebrow number={section.number}>{chapter.kicker}</Eyebrow>
@@ -54,6 +61,7 @@ export function ChapterSection({
             </Heading>
             <CopyText
               copy={chapter.lead}
+              reveal="words"
               className={cn(
                 "font-display text-lead text-paper sm:text-[1.75rem] sm:leading-snug",
                 chapter.lead.placeholder && "text-paper-dim",
@@ -61,22 +69,28 @@ export function ChapterSection({
             />
             <div className="flex max-w-prose flex-col gap-4 text-paper-dim">
               {chapter.body.map((copy) => (
-                <CopyText key={copy.text} copy={copy} />
+                <CopyText key={copy.text} copy={copy} reveal="fade" />
               ))}
             </div>
             {chapter.facts?.length ? (
               <dl
+                data-reveal="stagger"
                 className={cn(
                   "grid gap-px overflow-hidden rounded-lg border border-line bg-line",
                   chapter.facts.length > 1 && "sm:grid-cols-2",
                 )}
               >
-                {chapter.facts.map((fact) => (
+                {chapter.facts.map((fact, index) => (
                   <div
                     key={fact.label}
-                    className="flex flex-col gap-1 bg-ink-950 p-5"
+                    className={cn(
+                      "flex flex-col gap-1 bg-ink-950 p-5",
+                      chapter.facts!.length % 2 === 1 &&
+                        index === chapter.facts!.length - 1 &&
+                        "sm:col-span-2",
+                    )}
                   >
-                    <dt className="text-micro text-paper-faint uppercase">
+                    <dt className="font-mono text-micro text-paper-faint uppercase">
                       {fact.label}
                     </dt>
                     <dd className="text-paper">{fact.value}</dd>
@@ -89,12 +103,22 @@ export function ChapterSection({
           {scene ? (
             <SceneSlot
               scene={scene}
+              reveal
               fallback={<SceneFallback scene={scene} />}
               className={cn(
-                "aspect-square w-full sm:aspect-[4/3] lg:col-span-7 lg:aspect-auto lg:h-[78svh]",
+                "aspect-[5/4] max-h-[min(62svh,26rem)] w-full origin-center sm:aspect-[4/3] sm:max-h-[min(68svh,34rem)] lg:col-span-7 lg:aspect-auto lg:h-[min(70svh,42rem)] lg:max-h-none",
                 reverse && "lg:order-1 lg:col-start-1",
               )}
             />
+          ) : aside ? (
+            <div
+              className={cn(
+                "flex items-center justify-center lg:sticky lg:top-28 lg:col-span-7",
+                reverse && "lg:order-1 lg:col-start-1",
+              )}
+            >
+              {aside}
+            </div>
           ) : null}
         </div>
       </Container>

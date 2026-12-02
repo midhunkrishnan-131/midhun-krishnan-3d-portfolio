@@ -236,8 +236,10 @@ function assertRoute(pathname, html, failures) {
     if (!raw.includes("https://github.com/midhunkrishnan-131")) {
       fail("JSON-LD is missing the verified GitHub profile");
     }
-    if (/linkedin\.com/i.test(raw)) {
-      fail("JSON-LD includes a LinkedIn URL, which is not a verified profile");
+    if (
+      !raw.includes("https://www.linkedin.com/in/midhun-krishnan-7b205a422")
+    ) {
+      fail("JSON-LD is missing the confirmed LinkedIn profile");
     }
   } else if (pathname.startsWith("/projects/")) {
     if (!types.has("BreadcrumbList"))
@@ -389,6 +391,7 @@ async function main() {
     const expected = [
       canonicalFor("/"),
       canonicalFor("/projects"),
+      canonicalFor("/index"),
       ...slugs.map((slug) => canonicalFor(`/projects/${slug}`)),
     ];
     for (const url of expected) {
@@ -434,6 +437,7 @@ async function main() {
 
     const ogRoutes = [
       "/opengraph-image",
+      "/index/opengraph-image",
       "/projects/opengraph-image",
       ...slugs.map((slug) => `/projects/${slug}/opengraph-image`),
     ];

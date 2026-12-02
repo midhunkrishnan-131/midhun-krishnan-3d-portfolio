@@ -3,13 +3,25 @@
 import { PerspectiveCamera } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { BoxGeometry, Group, InstancedMesh, MathUtils, Object3D } from "three";
+import {
+  BoxGeometry,
+  Group,
+  InstancedMesh,
+  MathUtils,
+  Object3D,
+  Vector3,
+} from "three";
 import { StudioLights } from "@/components/three/core/StudioLights";
 import { useDisposable } from "@/components/three/core/useDisposable";
 import { materials } from "@/components/three/materials/presets";
-import { pointer } from "@/lib/three/pointer";
-import { damp, passProgress } from "@/lib/three/progress";
+import {
+  createScenePointer,
+  pointerOnPlane,
+  readScenePointer,
+} from "@/lib/three/pointer";
+import { damp } from "@/lib/three/progress";
 import type { SceneProps } from "@/types/three";
+import { NotebookPage } from "@/components/three/objects/NotebookPage";
 
 /** 5×7 bitmap glyphs (rows top→bottom). */
 const GLYPHS: Record<string, string[]> = {
@@ -36,12 +48,24 @@ interface Pixel {
   sz: number;
 }
 
-function buildPixels(): { pixels: Pixel[]; cursor: [number, number] } {
+/** Cell centre of a character position (line, column). */
+const slotAt = (
+  line: number,
+  col: number,
+  totalCols: number,
+): [number, number] => [
+  (col * 6 + 2 - totalCols / 2) * CELL,
+  (-(line * 9 + 3) + 7) * CELL,
+];
+
+function buildPixels(): { pixels: Pixel[]; slots: [number, number][] } {
   const pixels: Pixel[] = [];
+  const slots: [number, number][] = [];
   let charIndex = 0;
   const totalCols = Math.max(...LINES.map((l) => l.length)) * 6;
   LINES.forEach((line, li) => {
     [...line].forEach((ch, ci) => {
+      slots.push(slotAt(li, ci, totalCols));
       const glyph = GLYPHS[ch] ?? GLYPHS[" "];
       glyph.forEach((row, ry) =>
         [...row].forEach((bit, rx) => {
@@ -61,16 +85,17 @@ function buildPixels(): { pixels: Pixel[]; cursor: [number, number] } {
       charIndex++;
     });
   });
-  const last = LINES[LINES.length - 1];
-  return {
-    pixels,
-    cursor: [(last.length * 6 - totalCols / 2) * CELL, (-(9 + 6) + 7) * CELL],
-  };
+  // One extra slot after the final character: where the cursor rests once typing is done.
+  slots.push(
+    slotAt(LINES.length - 1, LINES[LINES.length - 1].length, totalCols),
+  );
+  return { pixels, slots };
 }
 
 /** The beginning: a first line of code assembling itself from scattered terminal pixels. */
 export default function BeginningScene({
   track,
+  progress,
   active,
   tier,
   animate,
@@ -79,7 +104,7 @@ export default function BeginningScene({
   const meshRef = useRef<InstancedMesh>(null);
   const cursorRef = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
-  const { pixels, cursor } = useMemo(() => buildPixels(), []);
+  const { pixels, slots } = useMemo(() => buildPixels(), []);
   const totalChars = LINES.join("").length;
   const [geometry, ink, ember] = useDisposable(
     () => [
@@ -90,31 +115,68 @@ export default function BeginningScene({
     tier,
   );
   const smooth = useRef(-1);
+  const sp = useMemo(() => createScenePointer(), []);
+  const hit = useMemo(() => new Vector3(), []);
+  const origin = useMemo(() => new Vector3(), []);
+  const hover = useRef(0);
 
   useFrame((state, delta) => {
     const mesh = meshRef.current;
     const group = groupRef.current;
     if (!mesh || !group || !active.current) return;
-    const target = animate ? passProgress(track.current) : 0.6;
-    smooth.current =
-      smooth.current < 0 || !animate
-        ? target
-        : MathUtils.lerp(smooth.current, target, damp(5, delta));
+    const target = animate ? progress.current : 0.6;
+    // Restart the typewriter when the section is re-entered (refresh, hash, reverse scroll)
+    // so the original typography never gets stuck mid-line or doubles up.
+    if (animate && target < 0.06) {
+      smooth.current = target;
+    } else {
+      smooth.current =
+        smooth.current < 0 || !animate
+          ? target
+          : MathUtils.lerp(smooth.current, target, damp(5, delta));
+    }
     const typed =
       MathUtils.smoothstep(smooth.current, 0.15, 0.55) * (totalChars + 1);
     const t = state.clock.elapsedTime;
+
+    // Mouse: glyph cubes near the cursor scatter outward and tumble, then re-form behind it.
+    readScenePointer(track.current, sp);
+    let near = false;
+    if (sp.inside && animate) {
+      group.updateMatrixWorld();
+      near =
+        pointerOnPlane(
+          sp,
+          state.camera,
+          group.getWorldPosition(origin),
+          hit,
+        ) !== null;
+      if (near) group.worldToLocal(hit);
+    }
+    hover.current = MathUtils.lerp(hover.current, near ? 1 : 0, damp(6, delta));
+    const h = hover.current;
 
     for (let i = 0; i < pixels.length; i++) {
       const px = pixels[i];
       const k = MathUtils.clamp(typed - px.order, 0, 1);
       const e = 1 - Math.pow(1 - k, 3);
-      dummy.position.set(
-        MathUtils.lerp(px.sx, px.x, e),
-        MathUtils.lerp(px.sy, px.y, e),
+      let x = MathUtils.lerp(px.sx, px.x, e);
+      let y = MathUtils.lerp(px.sy, px.y, e);
+      let z =
         MathUtils.lerp(px.sz, 0, e) +
-          (animate ? Math.sin(t * 2 + i) * 0.004 : 0),
-      );
-      dummy.rotation.set((1 - e) * 3, (1 - e) * 2, 0);
+        (animate ? Math.sin(t * 2 + i) * 0.004 : 0);
+      let f = 0;
+      if (h > 0.001) {
+        const dx = x - hit.x;
+        const dy = y - hit.y;
+        const d = Math.hypot(dx, dy) + 1e-4;
+        f = h * e * Math.max(0, 1 - d / 0.55) ** 2;
+        x += (dx / d) * f * 0.35;
+        y += (dy / d) * f * 0.35;
+        z += f * 0.5;
+      }
+      dummy.position.set(x, y, z);
+      dummy.rotation.set((1 - e) * 3 + f * 2.4, (1 - e) * 2 + f * 1.6, 0);
       dummy.scale.setScalar(0.25 + e * 0.75);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -123,8 +185,12 @@ export default function BeginningScene({
 
     const c = cursorRef.current;
     if (c) {
-      const blink = !animate || Math.sin(t * 6) > 0 ? 1 : 0.001;
-      dummy.position.set(cursor[0], cursor[1] + CELL * 3, 0);
+      // The cursor sits in the slot *after* the character being typed, never on top of it,
+      // and only blinks once the line is finished.
+      const done = typed >= totalChars;
+      const slot = slots[Math.min(Math.floor(typed) + 1, slots.length - 1)];
+      const blink = !animate || !done || Math.sin(t * 6) > 0 ? 1 : 0.001;
+      dummy.position.set(slot[0], slot[1], 0);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(5 * blink, 7 * blink, 1.2 * blink);
       dummy.updateMatrix();
@@ -135,21 +201,24 @@ export default function BeginningScene({
     const k = animate ? damp(3, delta) : 1;
     group.rotation.y = MathUtils.lerp(
       group.rotation.y,
-      -0.35 + smooth.current * 0.5 + pointer.x * 0.15,
+      -0.35 + smooth.current * 0.5,
       k,
     );
-    group.rotation.x = MathUtils.lerp(
-      group.rotation.x,
-      0.12 - pointer.y * 0.1,
-      k,
-    );
+    group.rotation.x = MathUtils.lerp(group.rotation.x, 0.12, k);
   });
 
   return (
     <>
       <PerspectiveCamera makeDefault position={[0, 0.1, 6]} fov={35} />
       <StudioLights />
-      <group ref={groupRef}>
+      <NotebookPage
+        track={track}
+        progress={progress}
+        active={active}
+        tier={tier}
+        animate={animate}
+      />
+      <group ref={groupRef} position={[0.55, 0.02, 0.3]}>
         <instancedMesh
           ref={meshRef}
           args={[geometry, ink, pixels.length]}

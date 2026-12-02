@@ -10,7 +10,8 @@ export function HeroFallbackArt() {
   ];
   return (
     <svg
-      className="absolute inset-0 h-full w-full"
+      data-allow-motion
+      className="hero-flat absolute inset-0 h-full w-full"
       viewBox="0 0 1200 800"
       preserveAspectRatio="xMidYMid slice"
       role="presentation"
@@ -20,17 +21,18 @@ export function HeroFallbackArt() {
       <defs>
         <radialGradient id="hero-glow" cx="68%" cy="42%" r="55%">
           <stop offset="0%" stopColor="#ff7a45" stopOpacity="0.14" />
-          <stop offset="60%" stopColor="#0a0a0b" stopOpacity="0" />
+          <stop offset="60%" stopColor="#000000" stopOpacity="0" />
         </radialGradient>
       </defs>
       <rect width="1200" height="800" fill="url(#hero-glow)" />
       {pages.map((p, i) => (
         <g
           key={i}
+          className={`hero-flat__page hero-flat__page--${i}`}
           transform={`translate(${p.x} ${p.y}) rotate(${p.r})`}
           opacity={p.o}
         >
-          <rect width="300" height="400" fill="#ede8df" />
+          <rect width="300" height="400" fill="#e9e7e2" />
           {Array.from({ length: 14 }, (_, row) => (
             <line
               key={row}
@@ -46,13 +48,20 @@ export function HeroFallbackArt() {
           {i === pages.length - 1 ? (
             <>
               <path
+                className="hero-flat__write"
                 d="M40 50 q 20 -8 40 0 t 40 0 t 40 0 t 30 0"
                 fill="none"
                 stroke="#1a1a1d"
                 strokeWidth="3"
                 strokeLinecap="round"
               />
-              <circle cx="190" cy="50" r="4" fill="#ff7a45" />
+              <circle
+                className="hero-flat__ember"
+                cx="190"
+                cy="50"
+                r="4"
+                fill="#ff7a45"
+              />
             </>
           ) : null}
         </g>

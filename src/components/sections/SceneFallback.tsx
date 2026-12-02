@@ -1,4 +1,8 @@
 import type { SceneKey } from "@/types/three";
+import { StruggleFallbackArt } from "@/components/sections/StruggleFallbackArt";
+import { ExperienceFallbackArt } from "@/components/sections/ExperienceFallbackArt";
+import { BeginningFallbackArt } from "@/components/sections/BeginningFallbackArt";
+import { MyxFallbackArt } from "@/components/sections/MyxFallbackArt";
 
 /**
  * Static, server-rendered stand-ins for each section scene: shown before the 3D view is ready,
@@ -13,7 +17,7 @@ const art: Record<Exclude<SceneKey, "hero">, React.ReactNode> = {
       <text x="60" y="250" fontSize="44" opacity="0.8">
         {"  world"}
       </text>
-      <rect x="262" y="214" width="22" height="38" fill="var(--color-ember)" />
+      <rect x="248" y="218" width="16" height="36" fill="var(--color-ember)" />
     </g>
   ),
   struggle: (
@@ -27,9 +31,13 @@ const art: Record<Exclude<SceneKey, "hero">, React.ReactNode> = {
   ),
   blackbox: (
     <g fill="none" stroke="currentColor" opacity="0.6">
-      <path d="M200 70 L320 130 L320 270 L200 330 L80 270 L80 130 Z" />
-      <path d="M80 130 L200 190 L320 130 M200 190 L200 330" />
-      <circle cx="200" cy="190" r="5" fill="var(--color-ember)" stroke="none" />
+      <path d="M200 70 L232 140 L232 260 L168 260 L168 140 Z" />
+      <path d="M168 140 L232 140 M168 230 L140 280 L168 260 M232 230 L260 280 L232 260" />
+      <path
+        d="M188 275 L200 320 L212 275"
+        stroke="var(--color-ember)"
+        strokeWidth="2"
+      />
     </g>
   ),
   bca: (
@@ -95,14 +103,95 @@ const art: Record<Exclude<SceneKey, "hero">, React.ReactNode> = {
       <path d="M0 230 L400 230" stroke="var(--color-ember)" strokeWidth="2" />
     </g>
   ),
+  experience: (
+    <g>
+      <rect x="48" y="248" width="304" height="18" rx="2" fill="#1a1a1a" />
+      <rect x="70" y="266" width="10" height="70" fill="#161616" />
+      <rect x="320" y="266" width="10" height="70" fill="#161616" />
+      <rect x="148" y="96" width="120" height="86" rx="6" fill="#0c0c0c" />
+      <rect
+        x="156"
+        y="104"
+        width="104"
+        height="70"
+        rx="2"
+        fill="#1a120e"
+        stroke="var(--color-ember)"
+        strokeWidth="2"
+      />
+      {[0, 1, 2, 3].map((i) => (
+        <rect
+          key={i}
+          x="166"
+          y={112 + i * 15}
+          width={i === 1 ? 72 : 84}
+          height="8"
+          rx="1"
+          fill="var(--color-ember)"
+          opacity={0.45 + i * 0.12}
+        />
+      ))}
+      <rect x="168" y="244" width="80" height="10" rx="2" fill="#2a2a2a" />
+      <rect x="258" y="248" width="16" height="8" rx="2" fill="#2a2a2a" />
+      <rect x="150" y="268" width="88" height="14" rx="3" fill="#1a1a1a" />
+      <rect x="164" y="210" width="60" height="70" rx="8" fill="#242424" />
+      <circle cx="194" cy="196" r="16" fill="#3a3a3a" />
+      <rect x="150" y="230" width="18" height="40" rx="4" fill="#242424" />
+      <rect x="220" y="230" width="18" height="40" rx="4" fill="#242424" />
+    </g>
+  ),
+  myx: (
+    <g fill="none" stroke="currentColor" opacity="0.65">
+      <path d="M200 70 L270 110 L255 250 L200 310 L145 250 L130 110 Z" />
+      <path
+        d="M200 110 L230 130 L222 230 L200 268 L178 230 L170 130 Z"
+        stroke="var(--color-ember)"
+      />
+    </g>
+  ),
+  catalogue: (
+    <g fill="none" stroke="currentColor" opacity="0.6">
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+        <rect
+          key={i}
+          x={60 + (i % 4) * 80}
+          y={100 + Math.floor(i / 4) * 110}
+          width="60"
+          height="80"
+          rx="4"
+        />
+      ))}
+    </g>
+  ),
+  projectDetail: (
+    <g fill="none" stroke="currentColor" opacity="0.65">
+      <rect x="110" y="80" width="180" height="240" rx="8" />
+      <path
+        d="M140 140 L260 140 M140 200 L230 200 M140 260 L200 260"
+        stroke="var(--color-ember)"
+      />
+    </g>
+  ),
+  lost: (
+    <g fontFamily="serif" fill="currentColor" opacity="0.7">
+      <text x="70" y="230" fontSize="120">
+        404
+      </text>
+    </g>
+  ),
 };
 
 export function SceneFallback({ scene }: { scene: Exclude<SceneKey, "hero"> }) {
+  if (scene === "struggle") return <StruggleFallbackArt />;
+  if (scene === "experience") return <ExperienceFallbackArt />;
+  if (scene === "beginning") return <BeginningFallbackArt />;
+  if (scene === "myx") return <MyxFallbackArt />;
   return (
     <svg
+      data-allow-motion
       viewBox="0 0 400 400"
       preserveAspectRatio="xMidYMid meet"
-      className="h-full w-full text-paper-faint"
+      className="flat-idle h-full w-full text-paper-faint"
       aria-hidden="true"
       focusable="false"
     >
