@@ -45,7 +45,12 @@ export function ContactSection() {
                   Email me
                 </ButtonLink>
               ) : null}
-              <ButtonLink href={github} external data-magnetic>
+              <ButtonLink
+                href={github}
+                external
+                rel="me noopener noreferrer"
+                data-magnetic
+              >
                 GitHub profile
               </ButtonLink>
               {linkedin ? (
@@ -93,7 +98,7 @@ export function ContactSection() {
                 <a
                   href={github}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="me noopener noreferrer"
                   data-cursor="Open"
                   className="text-paper underline decoration-ember underline-offset-4 hover:text-ember-soft"
                 >
