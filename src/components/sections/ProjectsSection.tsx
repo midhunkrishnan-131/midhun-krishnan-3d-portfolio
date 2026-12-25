@@ -145,7 +145,7 @@ export function ProjectsSection() {
       id={section.id}
       aria-labelledby={headingId}
       data-section={section.id}
-      className="relative border-t border-line py-(--section-space)"
+      className="relative overflow-x-clip border-t border-line py-(--section-space)"
     >
       <Container size="wide">
         <header data-parallax="copy" className="flex max-w-3xl flex-col gap-6">

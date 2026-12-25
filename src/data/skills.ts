@@ -36,6 +36,23 @@ export const skillGroups: SkillGroup[] = [
     ],
   },
   {
+    id: "ai-systems",
+    title: "AI Systems and Deployment",
+    source: "Confirmed by Midhun; AI System Engineer at Reachus Business Hub",
+    items: [
+      { name: "AI Agents", confirmed: true },
+      { name: "Workflow Automation", confirmed: true },
+      { name: "RAG", confirmed: true },
+      { name: "Embeddings", confirmed: true },
+      { name: "Vector Search", confirmed: true },
+      { name: "Docker", confirmed: true },
+      { name: "Linux", confirmed: true },
+      { name: "Cloud Hosting", confirmed: true },
+      { name: "Monitoring", confirmed: true },
+      { name: "Team Leadership", confirmed: true },
+    ],
+  },
+  {
     id: "backend",
     title: "Backend and APIs",
     source: "Brief (t71u); CV; MYX AI, CodeDoctor and API Client repositories",
@@ -48,6 +65,8 @@ export const skillGroups: SkillGroup[] = [
       { name: "Exception Handling", confirmed: true },
       { name: "Retry Logic", confirmed: true },
       { name: "Pagination", confirmed: true },
+      { name: "API Integration", confirmed: true },
+      { name: "Databases", confirmed: true },
     ],
   },
   {

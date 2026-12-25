@@ -6,6 +6,7 @@ import { ChapterSection } from "@/components/sections/ChapterSection";
 import { ProjectsSection } from "@/components/sections/ProjectsSection";
 import { SkillsSection } from "@/components/sections/SkillsSection";
 import { ContactSection } from "@/components/sections/ContactSection";
+import { ReachusJourney } from "@/components/sections/ReachusJourney";
 import { MyxSection } from "@/components/sections/MyxSection";
 
 /** The long-scroll story: fourteen chapters, each with its own (lazy, optional) 3D scene. */
@@ -21,7 +22,8 @@ export default function Home() {
         chapter={chapters["icici-prudential"]}
         scene="experience"
       />
-      <ChapterSection chapter={chapters.reachus} scene="reachus" reverse />
+      <ChapterSection chapter={chapters.reachus} />
+      <ReachusJourney />
       <ChapterSection
         chapter={chapters["blackbox-learning"]}
         scene="blackbox"

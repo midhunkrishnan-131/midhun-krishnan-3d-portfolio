@@ -31,7 +31,7 @@ export const sections = [
     id: "reachus",
     number: "06",
     label: "Reachus Business Hub",
-    title: "AI System Engineer at Reachus Business Hub",
+    title: "AI System Engineer and Team Lead at Reachus Business Hub",
   },
   {
     id: "blackbox-learning",

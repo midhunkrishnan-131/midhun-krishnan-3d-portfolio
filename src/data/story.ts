@@ -20,7 +20,7 @@ export const chapters = {
         text: "I've built an AI-assisted code diagnosis platform, a command-line LLM client and a reusable API client, and I also work across frontend development and independent software projects alongside my studies.",
       },
       {
-        text: "I work as an AI System Engineer at Reachus Business Hub and as an SEO Intern at Perception, and I'm training as a Generative AI Developer at BlackBox Learning.",
+        text: "I work as an AI System Engineer and Team Lead at Reachus Business Hub and as an SEO Intern at Perception, and I'm training as a Generative AI Developer at BlackBox Learning.",
       },
       {
         text: "I speak Malayalam (native), Tamil (fluent) and English (conversational).",
@@ -44,7 +44,7 @@ export const chapters = {
       { label: "Interning", value: "SEO Intern — Perception" },
       {
         label: "Current role",
-        value: "AI System Engineer — Reachus Business Hub",
+        value: "AI System Engineer and Team Lead — Reachus Business Hub",
       },
       { label: "Based in", value: "Thiruvananthapuram, Kerala, India" },
     ],
@@ -107,12 +107,30 @@ export const chapters = {
     id: "reachus",
     kicker: "Current role",
     lead: {
-      text: "I work as an AI System Engineer at Reachus Business Hub.",
+      text: "I work as an AI System Engineer and Team Lead at Reachus Business Hub.",
     },
-    body: [],
+    body: [
+      {
+        text: "I am the Team Lead of my department, and I lead the team alongside my own engineering work.",
+      },
+      {
+        text: "I build AI features such as assistants and applications on top of large language model APIs.",
+      },
+      {
+        text: "I automate business workflows with AI agents and scripts, so that repetitive tasks need less manual work.",
+      },
+      {
+        text: "I connect AI systems to business tools, APIs, databases and documents, including retrieval-augmented generation so that answers draw on the right data.",
+      },
+      {
+        text: "I also deploy and maintain these systems: running them, monitoring them and fixing problems when they appear.",
+      },
+    ],
     facts: [
-      { label: "Role", value: "AI System Engineer" },
+      { label: "Role", value: "AI System Engineer and Department Team Lead" },
       { label: "Organisation", value: "Reachus Business Hub" },
+      { label: "Build", value: "AI features, agents and automation" },
+      { label: "Run", value: "Integration, deployment and maintenance" },
     ],
   },
   "blackbox-learning": {
