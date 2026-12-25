@@ -1,6 +1,6 @@
 import type { NavLink, SectionNavItem } from "@/types/navigation";
 
-/** The thirteen homepage chapters, in page order. Single source for nav, footer and section ids. */
+/** The fourteen homepage chapters, in page order. Single source for nav, footer and section ids. */
 export const sections = [
   {
     id: "hero",
@@ -28,43 +28,49 @@ export const sections = [
     title: "IT support at ICICI Prudential",
   },
   {
-    id: "blackbox-learning",
+    id: "reachus",
     number: "06",
+    label: "Reachus Business Hub",
+    title: "AI System Engineer at Reachus Business Hub",
+  },
+  {
+    id: "blackbox-learning",
+    number: "07",
     label: "Midhun's AI Journey",
     title: "Midhun's AI Journey",
   },
   {
     id: "bca",
-    number: "07",
+    number: "08",
     label: "BCA Computer Science",
     title: "BCA Computer Science",
   },
   {
     id: "perception",
-    number: "08",
+    number: "09",
     label: "SEO at Perception",
     title: "SEO internship at Perception",
   },
   {
     id: "myx",
-    number: "09",
+    number: "10",
     label: "MYX AI",
     title: "MYX AI — cyber defense",
   },
   {
     id: "projects",
-    number: "10",
+    number: "11",
     label: "Project universe",
     title: "Interactive project universe",
   },
-  { id: "skills", number: "11", label: "Skills", title: "Skills" },
+  { id: "skills", number: "12", label: "Skills", title: "Skills" },
   {
     id: "future",
-    number: "12",
+    number: "13",
     label: "The future",
     title: "The future",
   },
-  { id: "contact", number: "13", label: "Contact", title: "Contact" },
+  { id: "contact", number: "14", label: "Contact", title: "Contact" },
 ] as const satisfies readonly SectionNavItem[];
 
 export const sectionHref = (id: SectionNavItem["id"]): string => `/#${id}`;

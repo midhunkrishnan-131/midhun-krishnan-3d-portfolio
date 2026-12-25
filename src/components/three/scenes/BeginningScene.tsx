@@ -218,7 +218,7 @@ export default function BeginningScene({
         tier={tier}
         animate={animate}
       />
-      <group ref={groupRef} position={[0.55, 0.02, 0.3]}>
+      <group ref={groupRef} position={[0.7, 0.02, 0.3]}>
         <instancedMesh
           ref={meshRef}
           args={[geometry, ink, pixels.length]}

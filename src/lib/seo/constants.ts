@@ -23,10 +23,10 @@ export const ogContentType = "image/png";
 /**
  * Page description for the profile. Built only from the roles in src/data/site.ts.
  */
-export const homeDescription = `Portfolio of ${site.name}, a ${site.roles[0]}, a ${site.roles[1]} and an ${site.roles[2]}.`;
+export const homeDescription = `Portfolio of ${site.name}, an ${site.roles[0]}, ${site.roles[1]} and ${site.roles[2]}.`;
 
 /** Schema description for the person. Same facts, without the page framing. */
-export const personDescription = `${site.name} is a ${site.roles[0]}, a ${site.roles[1]} and an ${site.roles[2]}.`;
+export const personDescription = `${site.name} is an ${site.roles[0]}, a ${site.roles[1]}, a ${site.roles[2]} and an ${site.roles[3]}.`;
 
 export const PERSON_ID = `${SITE_URL}/#person`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;

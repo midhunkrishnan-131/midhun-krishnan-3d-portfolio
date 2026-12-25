@@ -20,7 +20,7 @@ export const chapters = {
         text: "I've built an AI-assisted code diagnosis platform, a command-line LLM client and a reusable API client, and I also work across frontend development and independent software projects alongside my studies.",
       },
       {
-        text: "I'm training as a Generative AI Developer at BlackBox Learning and I work as an SEO Intern at Perception.",
+        text: "I work as an AI System Engineer at Reachus Business Hub and as an SEO Intern at Perception, and I'm training as a Generative AI Developer at BlackBox Learning.",
       },
       {
         text: "I speak Malayalam (native), Tamil (fluent) and English (conversational).",
@@ -42,6 +42,10 @@ export const chapters = {
         value: "Generative AI Developer — BlackBox Learning",
       },
       { label: "Interning", value: "SEO Intern — Perception" },
+      {
+        label: "Current role",
+        value: "AI System Engineer — Reachus Business Hub",
+      },
       { label: "Based in", value: "Thiruvananthapuram, Kerala, India" },
     ],
   },
@@ -97,6 +101,18 @@ export const chapters = {
       { label: "Organisation", value: "ICICI Prudential Life Insurance" },
       { label: "Location", value: "Thiruvananthapuram" },
       { label: "Dates", value: "10 November 2024 – 10 November 2026" },
+    ],
+  },
+  reachus: {
+    id: "reachus",
+    kicker: "Current role",
+    lead: {
+      text: "I work as an AI System Engineer at Reachus Business Hub.",
+    },
+    body: [],
+    facts: [
+      { label: "Role", value: "AI System Engineer" },
+      { label: "Organisation", value: "Reachus Business Hub" },
     ],
   },
   "blackbox-learning": {

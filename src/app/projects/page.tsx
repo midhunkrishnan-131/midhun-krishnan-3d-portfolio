@@ -33,11 +33,7 @@ export default function ProjectsIndexPage() {
               <p className="text-lead text-paper-dim">
                 Software Midhun can show today, listed from the flagship work
                 outward. Status, technologies and links appear only when they
-                have been confirmed. The catalogue is edited from{" "}
-                <code className="font-mono text-[0.9em] text-paper">
-                  src/data/projects.ts
-                </code>
-                .
+                have been confirmed.
               </p>
             </div>
             <PageSceneFrame

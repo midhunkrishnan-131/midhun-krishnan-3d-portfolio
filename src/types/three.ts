@@ -10,6 +10,7 @@ export type SceneKey =
   | "bca"
   | "perception"
   | "experience"
+  | "reachus"
   | "myx"
   | "projects"
   | "catalogue"

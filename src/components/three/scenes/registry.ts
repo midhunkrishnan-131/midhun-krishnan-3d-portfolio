@@ -13,6 +13,7 @@ export const sceneRegistry: Record<
   bca: lazy(() => import("@/components/three/scenes/BcaScene")),
   perception: lazy(() => import("@/components/three/scenes/PerceptionScene")),
   experience: lazy(() => import("@/components/three/scenes/ExperienceScene")),
+  reachus: lazy(() => import("@/components/three/scenes/ReachusScene")),
   myx: lazy(() => import("@/components/three/scenes/MyxScene")),
   projects: lazy(() => import("@/components/three/scenes/ProjectsScene")),
   catalogue: lazy(() => import("@/components/three/scenes/CatalogueScene")),

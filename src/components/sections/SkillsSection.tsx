@@ -38,9 +38,7 @@ export function SkillsSection() {
                   {section.title}
                 </Heading>
                 <p data-reveal="fade" className="text-paper-dim">
-                  Grouped by what my work and studies actually involve. Items
-                  marked “to confirm” are mentioned in my project notes but not
-                  yet confirmed.
+                  Grouped by what my work and studies actually involve.
                 </p>
               </header>
               <ul className="flex flex-col border-t border-line">

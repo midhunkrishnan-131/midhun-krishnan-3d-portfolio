@@ -94,7 +94,7 @@ function paintNotebook(): CanvasTexture {
     "introduce()",
   ];
 
-  ctx.font = "40px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.font = "34px ui-monospace, SFMono-Regular, Menlo, monospace";
   let y = 230;
   for (const line of lines) {
     drawHighlighted(ctx, line, 150, y);
@@ -192,7 +192,7 @@ export function NotebookPage({ track, progress, active, animate }: SceneProps) {
     turn.current = MathUtils.lerp(turn.current, target, damp(4, delta));
     const open = turn.current;
     // Sit to the left of the original hello-world typography so both can be full size.
-    group.current.position.set(-2.2, 0.1, -0.15);
+    group.current.position.set(-2.28, 0.1, -0.15);
     group.current.scale.setScalar(0.95);
     group.current.rotation.x = MathUtils.lerp(0.08, 0.02, open);
     group.current.rotation.y = 0.16;

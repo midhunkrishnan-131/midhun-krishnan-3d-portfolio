@@ -35,7 +35,7 @@ export default function IndexPage() {
               Index
             </Heading>
             <p className="text-lead text-paper-dim">
-              A comprehensive table of contents across thirteen story chapters,
+              A comprehensive table of contents across fourteen story chapters,
               software engineering projects, verified technical capabilities,
               and professional contact channels.
             </p>
@@ -55,7 +55,7 @@ export default function IndexPage() {
               Story Chapters
             </Heading>
             <p className="max-w-2xl text-paper-dim">
-              The thirteen chapters of the chronological narrative, from
+              The fourteen chapters of the chronological narrative, from
               foundational beginnings to current AI engineering work.
             </p>
           </div>

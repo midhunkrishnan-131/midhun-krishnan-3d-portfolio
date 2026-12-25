@@ -8,7 +8,7 @@ import { MyxFallbackArt } from "@/components/sections/MyxFallbackArt";
  * Static, server-rendered stand-ins for each section scene: shown before the 3D view is ready,
  * and permanently when WebGL is unavailable. Pure SVG, decorative, no layout impact.
  */
-const art: Record<Exclude<SceneKey, "hero">, React.ReactNode> = {
+const art: Record<Exclude<SceneKey, "hero" | "experience">, React.ReactNode> = {
   beginning: (
     <g fontFamily="monospace" fill="currentColor">
       <text x="60" y="190" fontSize="44" opacity="0.8">
@@ -103,41 +103,24 @@ const art: Record<Exclude<SceneKey, "hero">, React.ReactNode> = {
       <path d="M0 230 L400 230" stroke="var(--color-ember)" strokeWidth="2" />
     </g>
   ),
-  experience: (
-    <g>
-      <rect x="48" y="248" width="304" height="18" rx="2" fill="#1a1a1a" />
-      <rect x="70" y="266" width="10" height="70" fill="#161616" />
-      <rect x="320" y="266" width="10" height="70" fill="#161616" />
-      <rect x="148" y="96" width="120" height="86" rx="6" fill="#0c0c0c" />
-      <rect
-        x="156"
-        y="104"
-        width="104"
-        height="70"
-        rx="2"
-        fill="#1a120e"
-        stroke="var(--color-ember)"
-        strokeWidth="2"
-      />
-      {[0, 1, 2, 3].map((i) => (
-        <rect
-          key={i}
-          x="166"
-          y={112 + i * 15}
-          width={i === 1 ? 72 : 84}
-          height="8"
-          rx="1"
-          fill="var(--color-ember)"
-          opacity={0.45 + i * 0.12}
-        />
+  reachus: (
+    <g stroke="currentColor" opacity="0.7" fill="none">
+      <path d="M200 200 L200 80 M200 200 L304 140 M200 200 L304 260 M200 200 L200 320 M200 200 L96 260 M200 200 L96 140" />
+      {[
+        [200, 80],
+        [304, 140],
+        [304, 260],
+        [200, 320],
+        [96, 260],
+        [96, 140],
+      ].map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x - 14} y={y - 14} width="28" height="28" />
       ))}
-      <rect x="168" y="244" width="80" height="10" rx="2" fill="#2a2a2a" />
-      <rect x="258" y="248" width="16" height="8" rx="2" fill="#2a2a2a" />
-      <rect x="150" y="268" width="88" height="14" rx="3" fill="#1a1a1a" />
-      <rect x="164" y="210" width="60" height="70" rx="8" fill="#242424" />
-      <circle cx="194" cy="196" r="16" fill="#3a3a3a" />
-      <rect x="150" y="230" width="18" height="40" rx="4" fill="#242424" />
-      <rect x="220" y="230" width="18" height="40" rx="4" fill="#242424" />
+      <path
+        d="M200 164 L231 182 L231 218 L200 236 L169 218 L169 182 Z"
+        stroke="var(--color-ember)"
+        strokeWidth="3"
+      />
     </g>
   ),
   myx: (

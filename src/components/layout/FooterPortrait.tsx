@@ -1,51 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { gsap } from "@/lib/animations/gsap";
 import { site } from "@/data/site";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils/cn";
 import { withBasePath } from "@/lib/env";
 
-const PROFILE = withBasePath("/images/profile.jpg");
-const AVATAR = withBasePath("/images/avatar.png");
-async function resolvePortraitSrc(): Promise<string | null> {
-  try {
-    const profile = await fetch(PROFILE, { method: "HEAD" });
-    if (profile.ok) return PROFILE;
-  } catch {
-    /* fall through */
-  }
-  try {
-    const avatar = await fetch(AVATAR, { method: "HEAD" });
-    if (avatar.ok) return AVATAR;
-  } catch {
-    /* fall through */
-  }
-  return null;
-}
+const PORTRAIT = withBasePath("/images/avatar.png");
 
 /**
  * The one portrait on the site, shown only in the footer.
- * Prefers Midhun's photograph at /images/profile.jpg; otherwise uses the
- * illustrated avatar. A short ink-punch reveal plays once on scroll-in.
+ * To use a photograph instead of the avatar, add it under public/images and
+ * point PORTRAIT at it. A short ink-punch reveal plays once on scroll-in.
  */
 export function FooterPortrait() {
   const reduced = usePrefersReducedMotion();
   const stage = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [src, setSrc] = useState<string | null | undefined>(undefined);
   const fine = useRef(false);
-
-  useEffect(() => {
-    let live = true;
-    resolvePortraitSrc().then((next) => {
-      if (live) setSrc(next);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(pointer: fine)");
@@ -60,7 +33,7 @@ export function FooterPortrait() {
   useEffect(() => {
     const canvas = canvasRef.current;
     const root = stage.current;
-    if (!canvas || !root || !src || reduced) return;
+    if (!canvas || !root || reduced) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const size = 368;
@@ -102,10 +75,10 @@ export function FooterPortrait() {
       io.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [src, reduced]);
+  }, [reduced]);
 
   const onMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (reduced || !fine.current || !src) return;
+    if (reduced || !fine.current) return;
     const el = stage.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -119,8 +92,6 @@ export function FooterPortrait() {
     if (!el) return;
     el.style.transform = "perspective(700px) rotateY(0deg) rotateX(0deg)";
   };
-
-  const ready = Boolean(src);
 
   return (
     <div
@@ -139,26 +110,15 @@ export function FooterPortrait() {
         className="pointer-events-none absolute -inset-3 rounded-full bg-[radial-gradient(circle_at_30%_24%,rgba(255,176,138,0.22),transparent_55%),radial-gradient(circle_at_70%_80%,rgba(90,154,98,0.12),transparent_50%)] opacity-80"
       />
       <div className="relative h-full w-full overflow-hidden rounded-full border border-line shadow-[0_18px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(233,231,226,0.12)]">
-        {ready ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={src ?? undefined}
-            alt={`Portrait of ${site.name}`}
-            width={200}
-            height={200}
-            className="h-full w-full object-cover object-center"
-          />
-        ) : src === null ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink-800 px-6 text-center">
-            <p className="font-mono text-micro tracking-[0.18em] text-paper-faint uppercase">
-              Portrait
-            </p>
-            <p className="mt-2 text-sm text-paper-dim">To be added</p>
-          </div>
-        ) : (
-          <div className="absolute inset-0 bg-ink-800" />
-        )}
-        {ready && !reduced ? (
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={PORTRAIT}
+          alt={`Portrait of ${site.name}`}
+          width={200}
+          height={200}
+          className="h-full w-full object-cover object-center"
+        />
+        {!reduced ? (
           <canvas
             ref={canvasRef}
             aria-hidden="true"

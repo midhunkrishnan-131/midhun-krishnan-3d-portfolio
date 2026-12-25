@@ -4,6 +4,7 @@ export const site = {
   title: "A Story Still Being Written",
   location: "Thiruvananthapuram, Kerala, India",
   roles: [
+    "AI System Engineer at Reachus Business Hub",
     "BCA Computer Science student",
     "Generative AI Developer in training at BlackBox Learning",
     "SEO Intern at Perception",

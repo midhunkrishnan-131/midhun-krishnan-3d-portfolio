@@ -8,7 +8,7 @@ import { SkillsSection } from "@/components/sections/SkillsSection";
 import { ContactSection } from "@/components/sections/ContactSection";
 import { MyxSection } from "@/components/sections/MyxSection";
 
-/** The long-scroll story: thirteen chapters, each with its own (lazy, optional) 3D scene. */
+/** The long-scroll story: fourteen chapters, each with its own (lazy, optional) 3D scene. */
 export default function Home() {
   return (
     <main id="main" tabIndex={-1} className="relative z-10 focus:outline-none">
@@ -21,6 +21,7 @@ export default function Home() {
         chapter={chapters["icici-prudential"]}
         scene="experience"
       />
+      <ChapterSection chapter={chapters.reachus} scene="reachus" reverse />
       <ChapterSection
         chapter={chapters["blackbox-learning"]}
         scene="blackbox"

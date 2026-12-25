@@ -3,42 +3,81 @@
 import { PerspectiveCamera } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { Color, Group, MathUtils, MeshStandardMaterial } from "three";
+import {
+  Color,
+  Group,
+  InstancedMesh,
+  MathUtils,
+  MeshStandardMaterial,
+  Object3D,
+} from "three";
 import { createScenePointer, readScenePointer } from "@/lib/three/pointer";
 import { palette } from "@/lib/three/presets";
 import { damp } from "@/lib/three/progress";
 import type { SceneProps } from "@/types/three";
 
-const DIM = new Color("#6a6560");
-const LIT = new Color(palette.ember);
-const OK = new Color("#5a9a62");
-const ROWS = 5;
-
-const SKIN = "#8a7c70";
-const SHIRT = "#4a4540";
-const PANTS = "#35322e";
+const SKIN = "#a98f7c";
+const SHIRT = "#7d766d";
+const PANTS = "#3d3a36";
 const HAIR = "#2a2623";
-const CHAIR = "#2c2926";
-const DESK = "#1c1b19";
+const SHOE = "#1d1b19";
 
-type Joint = Group;
+const FLOOR = -1.25;
+const RACKS = [-1.71, -0.57, 0.57, 1.71];
+const RACK_Z = -0.65;
+const UNITS = 11;
+const LEDS = 4;
+const LED_COUNT = RACKS.length * UNITS * LEDS;
+/** The unit the engineer repairs: second rack, at chest height. */
+const FAULT = { rack: 1, unit: 6 };
 
-function CameraAim({ at }: { at: [number, number, number] }) {
+const GREEN = new Color("#5fd27a");
+const AMBER = new Color(palette.ember);
+const RED = new Color("#ff4a2a");
+const OFF = new Color("#232b25");
+
+const unitY = (unit: number) => FLOOR + 0.22 + unit * 0.19;
+
+/** One full round: repair at the left rack, walk, check the right rack, walk back. */
+const CYCLE = 12;
+const STATION_A = -0.25;
+const STATION_B = 0.95;
+const WORK_YAW = Math.PI + 0.6;
+
+function CameraAim() {
   const camera = useThree((s) => s.camera);
   useLayoutEffect(() => {
-    camera.lookAt(at[0], at[1], at[2]);
-  }, [camera, at]);
+    camera.lookAt(0, -0.02, -0.2);
+  }, [camera]);
   useFrame(() => {
-    camera.lookAt(at[0], at[1], at[2]);
+    camera.lookAt(0, -0.02, -0.2);
   });
   return null;
 }
 
+function Box({
+  size,
+  position,
+  color,
+  rotation,
+}: {
+  size: [number, number, number];
+  position: [number, number, number];
+  color: string;
+  rotation?: [number, number, number];
+}) {
+  return (
+    <mesh position={position} rotation={rotation}>
+      <boxGeometry args={size} />
+      <meshStandardMaterial color={color} roughness={0.6} metalness={0.08} />
+    </mesh>
+  );
+}
+
 /**
- * ICICI Prudential IT support: a 3/4 side view of a proportioned stylised
- * technician at a workstation. Joints animate through typing, mouse use,
- * looking at the monitor, and a troubleshooting lean; the support console
- * changes with the cycle and the pointer.
+ * ICICI Prudential IT support: a server room with four racks and a standing
+ * engineer. They patch a faulty server until its lights turn green, walk to the
+ * next rack, check it on a tablet, and walk back.
  */
 export default function ExperienceScene({
   track,
@@ -47,453 +86,404 @@ export default function ExperienceScene({
   animate,
 }: SceneProps) {
   const root = useRef<Group>(null);
-  const spine = useRef<Joint>(null);
-  const head = useRef<Joint>(null);
-  const lArm = useRef<Joint>(null);
-  const rArm = useRef<Joint>(null);
-  const lFore = useRef<Joint>(null);
-  const rFore = useRef<Joint>(null);
-  const lHand = useRef<Joint>(null);
-  const rHand = useRef<Joint>(null);
-  const glow = useRef<MeshStandardMaterial>(null);
-  const lamps = useRef<(MeshStandardMaterial | null)[]>([]);
-  const pips = useRef<(MeshStandardMaterial | null)[]>([]);
-  const bar = useRef<Group>(null);
-  const heat = useRef(Array.from({ length: ROWS }, () => 0));
-  const fill = useRef(0);
+  const person = useRef<Group>(null);
+  const body = useRef<Group>(null);
+  const head = useRef<Group>(null);
+  const hips = useRef<(Group | null)[]>([]);
+  const knees = useRef<(Group | null)[]>([]);
+  const shoulders = useRef<(Group | null)[]>([]);
+  const elbows = useRef<(Group | null)[]>([]);
+  const tablet = useRef<Group>(null);
+  const cable = useRef<Group>(null);
+  const leds = useRef<InstancedMesh>(null);
+  const faultPanel = useRef<MeshStandardMaterial>(null);
+  const packets = useRef<(Group | null)[]>([]);
   const sp = useMemo(() => createScenePointer(), []);
-  const cycle = useRef(0);
-  const aim = useMemo(() => [0.08, 0.02, 0.18] as [number, number, number], []);
+  const color = useMemo(() => new Color(), []);
 
-  useFrame((state, delta) => {
-    if (!root.current) return;
-    // The View only mounts when the slot is near the viewport, so keep the
-    // idle cycle running even if the visibility observer is late.
-    const p = animate ? progress.current : 0.65;
-    const open = MathUtils.smoothstep(p, 0.04, 0.48);
-    const t = state.clock.elapsedTime;
-    const rate = animate ? 1 : 0.45;
-    cycle.current = ((t * rate) % 6) / 6;
-
-    root.current.position.y = MathUtils.lerp(-0.16, 0.02, open);
-    root.current.rotation.y = 0.18 + Math.sin(t * 0.08) * 0.02;
-    root.current.scale.setScalar(MathUtils.lerp(0.95, 1, open));
-
-    const c = cycle.current;
-    // 0–0.28 type, 0.28–0.42 reach for the mouse, 0.42–0.58 look + click,
-    // 0.58–0.8 lean in to troubleshoot, 0.8–1 return to typing.
-    const type = c < 0.28 || c > 0.8 ? 1 : Math.max(0, 1 - (c - 0.28) / 0.08);
-    const reach =
-      MathUtils.smoothstep(c, 0.26, 0.4) *
-      (1 - MathUtils.smoothstep(c, 0.55, 0.72));
-    const trouble =
-      MathUtils.smoothstep(c, 0.56, 0.68) *
-      (1 - MathUtils.smoothstep(c, 0.78, 0.9));
-    const tap = type > 0.4 ? (Math.sin(t * 16) * 0.5 + 0.5) * 0.42 : 0;
-    const tapL = type > 0.4 ? (Math.sin(t * 16 + 1.3) * 0.5 + 0.5) * 0.38 : 0;
-
-    if (spine.current) {
-      spine.current.rotation.z = -0.04 - trouble * 0.28;
-      spine.current.rotation.x = 0.04 + trouble * 0.1;
-      spine.current.position.x = trouble * 0.12;
-    }
-    if (head.current) {
-      head.current.rotation.y = 0.35 + reach * 0.22 + Math.sin(t * 0.7) * 0.08;
-      head.current.rotation.x = -0.08 + trouble * -0.18 + reach * 0.08;
-      head.current.rotation.z = -0.04 - trouble * 0.1;
-    }
-    if (lArm.current)
-      lArm.current.rotation.x = 1.05 + tapL * 0.45 - trouble * 0.55;
-    if (lFore.current) lFore.current.rotation.x = 0.35 + tapL * 0.7;
-    if (lHand.current) {
-      lHand.current.rotation.x = tapL * 0.7;
-      lHand.current.position.y = -0.28 - tapL * 0.06;
-    }
-    if (rArm.current)
-      rArm.current.rotation.x = 1.05 + tap * (1 - reach) * 0.45 + reach * 0.35;
-    if (rFore.current)
-      rFore.current.rotation.x = 0.32 + tap * 0.7 - reach * 0.55;
-    if (rHand.current) {
-      rHand.current.rotation.x = tap * 0.65;
-      rHand.current.position.x = reach * 0.48;
-      rHand.current.position.z = 0.02 + reach * 0.18;
-      rHand.current.position.y =
-        -0.28 - (reach > 0.55 ? Math.sin(t * 10) * 0.045 : tap * 0.04);
-    }
-    if (glow.current) {
-      glow.current.emissiveIntensity =
-        0.55 + Math.sin(t * 2.2) * 0.12 + trouble * 0.25;
-    }
-    fill.current = MathUtils.lerp(
-      fill.current,
-      trouble > 0.2
-        ? 0.25 + trouble * 0.75
-        : 0.18 + (c < 0.28 ? c * 0.4 : 0.12),
-      damp(5, delta),
-    );
-    if (bar.current) bar.current.scale.x = Math.max(0.08, fill.current);
-
-    if (active.current) readScenePointer(track.current, sp);
-    const activeRow = Math.floor(
-      (c * 5 + (sp.inside ? (sp.y + 1) * 1.5 : 0)) % ROWS,
-    );
-    for (let i = 0; i < ROWS; i++) {
-      const target = i === activeRow ? 1 : animate && sp.inside ? 0.28 : 0.14;
-      heat.current[i] = MathUtils.lerp(heat.current[i], target, damp(6, delta));
-      const lamp = lamps.current[i];
-      if (lamp) {
-        lamp.emissiveIntensity = 0.2 + heat.current[i] * 1.35;
-        lamp.color.lerpColors(
-          DIM,
-          i === 0 && trouble > 0.4 ? OK : LIT,
-          heat.current[i],
-        );
+  useLayoutEffect(() => {
+    const mesh = leds.current;
+    if (!mesh) return;
+    const dummy = new Object3D();
+    let i = 0;
+    for (const x of RACKS) {
+      for (let u = 0; u < UNITS; u++) {
+        for (let l = 0; l < LEDS; l++) {
+          dummy.position.set(x - 0.34 + l * 0.085, unitY(u), RACK_Z + 0.285);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix);
+          mesh.setColorAt(i, OFF);
+          i++;
+        }
       }
     }
-    pips.current.forEach((mat, i) => {
-      if (!mat) return;
-      const pulse = Math.sin(t * 2.6 + i * 1.8) * 0.5 + 0.5;
-      mat.emissiveIntensity =
-        0.35 + pulse * (i === 0 && trouble > 0.4 ? 1.1 : 0.8);
+    mesh.instanceMatrix.needsUpdate = true;
+  }, []);
+
+  useFrame((state, delta) => {
+    if (!root.current || !person.current) return;
+    const open = MathUtils.smoothstep(
+      animate ? progress.current : 0.65,
+      0.04,
+      0.48,
+    );
+    const t = state.clock.elapsedTime;
+    const c = animate ? (t % CYCLE) / CYCLE : 0.2;
+
+    if (active.current) readScenePointer(track.current, sp);
+    root.current.position.y = MathUtils.lerp(-0.14, 0, open);
+    root.current.scale.setScalar(MathUtils.lerp(0.95, 1, open));
+    root.current.rotation.y = MathUtils.lerp(
+      root.current.rotation.y,
+      sp.inside ? sp.x * 0.09 : Math.sin(t * 0.09) * 0.03,
+      damp(3, delta),
+    );
+
+    // 0–0.36 repair, 0.36–0.5 walk right, 0.5–0.86 check, 0.86–1 walk left.
+    const go = MathUtils.smoothstep(c, 0.37, 0.49);
+    const back = MathUtils.smoothstep(c, 0.87, 0.99);
+    const walk = Math.max(
+      MathUtils.smoothstep(c, 0.34, 0.39) *
+        (1 - MathUtils.smoothstep(c, 0.47, 0.52)),
+      MathUtils.smoothstep(c, 0.84, 0.89) *
+        (1 - MathUtils.smoothstep(c, 0.97, 1)),
+    );
+    const repair = c < 0.5 ? 1 - MathUtils.smoothstep(c, 0.31, 0.37) : 0;
+    const check =
+      MathUtils.smoothstep(c, 0.5, 0.55) *
+      (1 - MathUtils.smoothstep(c, 0.81, 0.86));
+
+    person.current.position.x = MathUtils.lerp(
+      STATION_A,
+      STATION_B,
+      go * (1 - back),
+    );
+    let yaw = WORK_YAW;
+    yaw = MathUtils.lerp(yaw, Math.PI / 2, MathUtils.smoothstep(c, 0.33, 0.39));
+    yaw = MathUtils.lerp(yaw, WORK_YAW, MathUtils.smoothstep(c, 0.47, 0.53));
+    yaw = MathUtils.lerp(
+      yaw,
+      Math.PI * 1.5,
+      MathUtils.smoothstep(c, 0.83, 0.89),
+    );
+    yaw = MathUtils.lerp(yaw, WORK_YAW, MathUtils.smoothstep(c, 0.95, 1));
+    person.current.rotation.y = yaw;
+
+    const stride = Math.sin(t * 8) * walk;
+    if (body.current) {
+      body.current.position.y = Math.abs(Math.cos(t * 8)) * 0.035 * walk;
+      body.current.rotation.x = repair * 0.08;
+    }
+    for (let i = 0; i < 2; i++) {
+      const side = i === 0 ? 1 : -1;
+      const hip = hips.current[i];
+      const knee = knees.current[i];
+      const shoulder = shoulders.current[i];
+      const elbow = elbows.current[i];
+      if (hip) hip.rotation.x = stride * side * 0.5;
+      if (knee) knee.rotation.x = Math.max(0, -stride * side) * 0.8;
+      // Both hands work on the server; on the tablet, one holds and one taps.
+      const fiddle = Math.sin(t * 9 + i * 2.1);
+      const tap = i === 1 ? Math.max(0, Math.sin(t * 7)) * 0.14 : 0;
+      if (shoulder)
+        shoulder.rotation.x =
+          -stride * side * 0.4 -
+          repair * (1.15 + fiddle * 0.08) -
+          check * (0.35 + tap);
+      if (elbow)
+        elbow.rotation.x =
+          -0.12 -
+          walk * 0.25 -
+          repair * (0.4 - fiddle * 0.18) -
+          check * (1.2 - tap);
+    }
+    if (head.current) {
+      head.current.rotation.x = check * 0.32 - repair * 0.06;
+      head.current.rotation.y = repair * Math.sin(t * 0.9) * 0.12;
+    }
+    if (tablet.current) tablet.current.visible = check > 0.4;
+    if (cable.current) cable.current.visible = repair > 0.6 && c < 0.3;
+
+    const fixed = c > 0.27 && c < 0.96;
+    const mesh = leds.current;
+    if (mesh) {
+      let i = 0;
+      for (let r = 0; r < RACKS.length; r++) {
+        for (let u = 0; u < UNITS; u++) {
+          const faulty = r === FAULT.rack && u === FAULT.unit;
+          // The right-hand rack is swept top to bottom while it is checked.
+          const scanned =
+            r === 2 &&
+            check > 0.5 &&
+            u >= UNITS - 1 - Math.floor(((c - 0.55) / 0.26) * UNITS);
+          for (let l = 0; l < LEDS; l++) {
+            const seed = r * 17 + u * 5 + l * 3;
+            const lit = Math.sin(t * (1.5 + (seed % 7) * 0.6) + seed) > -0.25;
+            if (faulty) {
+              color.copy(fixed ? GREEN : Math.sin(t * 10) > 0 ? RED : OFF);
+            } else if (scanned) {
+              color.copy(GREEN);
+            } else {
+              color.copy(lit ? (seed % 9 === 0 ? AMBER : GREEN) : OFF);
+            }
+            mesh.setColorAt(i++, color);
+          }
+        }
+      }
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+    if (faultPanel.current) {
+      faultPanel.current.emissive.copy(fixed ? GREEN : RED);
+      faultPanel.current.emissiveIntensity = fixed
+        ? 0.3
+        : 0.35 + Math.abs(Math.sin(t * 5)) * 0.4;
+    }
+    packets.current.forEach((packet, i) => {
+      if (packet) packet.position.x = ((t * 0.7 + i * 1.15) % 4.6) - 2.3;
     });
   });
 
+  const faultX = RACKS[FAULT.rack];
+
   return (
     <>
-      <PerspectiveCamera makeDefault position={[-0.45, 0.7, 6.15]} fov={30} />
-      <CameraAim at={aim} />
+      <PerspectiveCamera makeDefault position={[-1.3, 0.5, 6.4]} fov={33} />
+      <CameraAim />
 
-      <ambientLight intensity={0.28} />
+      <ambientLight intensity={0.6} />
       <directionalLight
-        position={[-3.4, 4.2, 3.6]}
-        intensity={1.7}
+        position={[-3, 3.5, 4]}
+        intensity={1.9}
         color="#e9e7e2"
       />
       <pointLight
-        position={[2.6, 1.9, -1.6]}
-        intensity={3.2}
+        position={[2.4, 1.4, 1]}
+        intensity={3}
         color={palette.ember}
-        distance={9}
+        distance={8}
         decay={2}
       />
       <pointLight
-        position={[-2.8, 1.3, 3.4]}
-        intensity={1.25}
+        position={[-2.4, 0.4, 1.6]}
+        intensity={2.4}
         color="#9aa8b8"
-        distance={11}
-        decay={2}
-      />
-      <pointLight
-        position={[0.7, 0.7, 0.2]}
-        intensity={2.1}
-        color={palette.ember}
-        distance={3.4}
-        decay={2}
-      />
-      <pointLight
-        position={[-0.5, 0.35, 2.0]}
-        intensity={1.7}
-        color="#d7d2c8"
-        distance={5.5}
+        distance={8}
         decay={2}
       />
 
       <group ref={root}>
-        {/* Desk */}
-        <mesh position={[0.15, -0.62, 0.05]} receiveShadow castShadow>
-          <boxGeometry args={[3.2, 0.08, 1.5]} />
+        {/* Raised floor tiles */}
+        <Box
+          size={[5, 0.06, 2.4]}
+          position={[0, FLOOR - 0.03, 0]}
+          color="#141413"
+        />
+        <gridHelper
+          args={[4.8, 10, "#4a4741", "#34322e"]}
+          position={[0, FLOOR + 0.005, 0]}
+          scale={[1, 1, 0.5]}
+        />
+
+        {/* Racks */}
+        {RACKS.map((x) => (
+          <group key={x}>
+            <Box
+              size={[1.04, 2.34, 0.5]}
+              position={[x, FLOOR + 1.17, RACK_Z]}
+              color="#171716"
+            />
+            {[-0.49, 0.49].map((dx) => (
+              <Box
+                key={dx}
+                size={[0.05, 2.34, 0.05]}
+                position={[x + dx, FLOOR + 1.17, RACK_Z + 0.27]}
+                color="#3b3936"
+              />
+            ))}
+            {Array.from({ length: UNITS }, (_, u) => (
+              <group key={u} position={[x, unitY(u), RACK_Z + 0.26]}>
+                <Box
+                  size={[0.9, 0.155, 0.03]}
+                  position={[0, 0, 0]}
+                  color="#2b2a28"
+                />
+                {[0.12, 0.18, 0.24, 0.3, 0.36].map((vx) => (
+                  <Box
+                    key={vx}
+                    size={[0.022, 0.09, 0.012]}
+                    position={[vx, 0, 0.018]}
+                    color="#121211"
+                  />
+                ))}
+              </group>
+            ))}
+          </group>
+        ))}
+        <instancedMesh
+          ref={leds}
+          args={[undefined, undefined, LED_COUNT]}
+          frustumCulled={false}
+        >
+          <boxGeometry args={[0.036, 0.036, 0.016]} />
+          <meshBasicMaterial toneMapped={false} />
+        </instancedMesh>
+        <mesh position={[faultX, unitY(FAULT.unit), RACK_Z + 0.278]}>
+          <boxGeometry args={[0.92, 0.17, 0.008]} />
           <meshStandardMaterial
-            color={DESK}
-            roughness={0.58}
-            metalness={0.08}
+            ref={faultPanel}
+            color="#1c1b19"
+            emissive="#ff4a2a"
+            emissiveIntensity={0.5}
           />
         </mesh>
-        {[-1.3, 1.4].map((x) => (
-          <mesh key={x} position={[x, -1.12, 0.45]} castShadow>
-            <boxGeometry args={[0.09, 0.92, 0.09]} />
-            <meshStandardMaterial color="#1a1918" roughness={0.6} />
-          </mesh>
-        ))}
+        {/* Patch lead plugged in during the repair */}
+        <group ref={cable}>
+          <Box
+            size={[0.025, 0.55, 0.025]}
+            position={[faultX + 0.02, unitY(FAULT.unit) - 0.27, RACK_Z + 0.3]}
+            color={palette.ember}
+          />
+        </group>
 
-        {/* Monitor — yawed toward the camera so the UI is readable */}
-        <group position={[0.95, -0.18, -0.18]} rotation={[0, -0.55, 0]}>
-          <mesh position={[0, -0.28, 0]} castShadow>
-            <boxGeometry args={[0.38, 0.14, 0.22]} />
-            <meshStandardMaterial color="#161616" roughness={0.48} />
-          </mesh>
-          <mesh position={[0, 0.02, 0]} castShadow>
-            <boxGeometry args={[0.1, 0.42, 0.1]} />
-            <meshStandardMaterial color="#161616" roughness={0.48} />
-          </mesh>
-          <mesh position={[0, 0.72, 0]} castShadow>
-            <boxGeometry args={[1.55, 1.12, 0.08]} />
-            <meshStandardMaterial color="#0c0c0c" roughness={0.32} />
-          </mesh>
-          <mesh position={[0, 0.72, 0.05]}>
-            <boxGeometry args={[1.4, 0.98, 0.012]} />
-            <meshStandardMaterial
-              ref={glow}
-              color="#16130f"
-              emissive={palette.ember}
-              emissiveIntensity={0.55}
-              roughness={0.22}
-            />
-          </mesh>
-          {/* Header strip */}
-          <mesh position={[0, 1.1, 0.06]}>
-            <boxGeometry args={[1.22, 0.08, 0.01]} />
-            <meshStandardMaterial
-              color="#2a211c"
-              emissive={palette.ember}
-              emissiveIntensity={0.35}
-              roughness={0.4}
-            />
-          </mesh>
-          {Array.from({ length: ROWS }, (_, i) => (
-            <mesh key={i} position={[0, 0.92 - i * 0.15, 0.06]}>
-              <boxGeometry args={[1.18, 0.1, 0.01]} />
-              <meshStandardMaterial
-                ref={(mat) => {
-                  lamps.current[i] = mat;
-                }}
-                color={palette.paperDim}
-                emissive={palette.ember}
-                emissiveIntensity={0.22}
-                roughness={0.4}
-              />
-            </mesh>
-          ))}
-          {/* Progress bar track + fill */}
-          <mesh position={[0, 0.22, 0.06]}>
-            <boxGeometry args={[1.18, 0.05, 0.008]} />
-            <meshStandardMaterial color="#2a2a2a" roughness={0.5} />
-          </mesh>
-          <group ref={bar} position={[-0.59, 0.22, 0.07]} scale={[0.2, 1, 1]}>
-            <mesh position={[0.59, 0, 0]}>
-              <boxGeometry args={[1.18, 0.04, 0.01]} />
-              <meshStandardMaterial
-                color={palette.ember}
-                emissive={palette.ember}
-                emissiveIntensity={0.7}
-                roughness={0.35}
-              />
+        {/* Overhead cable tray with traffic running along it */}
+        <Box
+          size={[4.8, 0.05, 0.32]}
+          position={[0, FLOOR + 2.46, RACK_Z]}
+          color="#34322e"
+        />
+        {[0, 1, 2, 3].map((i) => (
+          <group
+            key={i}
+            ref={(g) => {
+              packets.current[i] = g;
+            }}
+            position={[0, FLOOR + 2.51, RACK_Z + 0.08]}
+          >
+            <mesh>
+              <boxGeometry args={[0.22, 0.03, 0.03]} />
+              <meshBasicMaterial color={palette.ember} toneMapped={false} />
             </mesh>
           </group>
-          {[-0.5, 0, 0.5].map((x, i) => (
-            <mesh key={x} position={[x, 1.22, 0.06]}>
-              <sphereGeometry args={[0.03, 12, 12]} />
-              <meshStandardMaterial
-                ref={(mat) => {
-                  pips.current[i] = mat;
+        ))}
+
+        {/* Engineer: faces local +z, feet on the floor */}
+        <group ref={person} position={[STATION_A, FLOOR, 0.15]}>
+          <group ref={body}>
+            {[0.11, -0.11].map((x, i) => (
+              <group
+                key={x}
+                ref={(g) => {
+                  hips.current[i] = g;
                 }}
-                color="#222"
-                emissive={i === 1 ? palette.ember : "#5a9a62"}
-                emissiveIntensity={0.5}
-                roughness={0.32}
-              />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Keyboard + mouse */}
-        <mesh
-          position={[-0.55, -0.56, 0.38]}
-          rotation={[0.02, 0.15, 0]}
-          castShadow
-        >
-          <boxGeometry args={[0.95, 0.045, 0.34]} />
-          <meshStandardMaterial color="#2a2a2a" roughness={0.42} />
-        </mesh>
-        <mesh position={[0.22, -0.555, 0.42]} rotation={[0, 0.2, 0]} castShadow>
-          <boxGeometry args={[0.15, 0.035, 0.22]} />
-          <meshStandardMaterial color="#3a3a3a" roughness={0.38} />
-        </mesh>
-
-        {/* Chair */}
-        <group position={[-1.05, -0.55, 0.55]}>
-          <mesh position={[0, -0.18, 0]} castShadow>
-            <boxGeometry args={[0.62, 0.08, 0.56]} />
-            <meshStandardMaterial color={CHAIR} roughness={0.68} />
-          </mesh>
-          <mesh position={[0, 0.32, -0.26]} rotation={[0.08, 0, 0]} castShadow>
-            <boxGeometry args={[0.62, 0.9, 0.08]} />
-            <meshStandardMaterial color={CHAIR} roughness={0.68} />
-          </mesh>
-          <mesh position={[0, -0.52, 0]} castShadow>
-            <cylinderGeometry args={[0.07, 0.09, 0.42, 10]} />
-            <meshStandardMaterial
-              color="#3a3a3a"
-              roughness={0.45}
-              metalness={0.25}
-            />
-          </mesh>
-          <mesh position={[0, -0.74, 0]} rotation={[0, 0.2, 0]} castShadow>
-            <cylinderGeometry args={[0.34, 0.34, 0.05, 5]} />
-            <meshStandardMaterial
-              color="#2a2a2a"
-              roughness={0.5}
-              metalness={0.2}
-            />
-          </mesh>
-        </group>
-
-        {/* Technician — seated, 3/4, facing the monitor */}
-        <group
-          position={[-0.95, -0.28, 0.42]}
-          rotation={[0, Math.PI / 2 - 0.32, 0]}
-        >
-          {/* Pelvis / thighs */}
-          <mesh
-            position={[0, -0.22, 0.18]}
-            rotation={[Math.PI / 2.15, 0, 0]}
-            castShadow
-          >
-            <boxGeometry args={[0.4, 0.18, 0.36]} />
-            <meshStandardMaterial
-              color={PANTS}
-              roughness={0.62}
-              metalness={0.04}
-            />
-          </mesh>
-          <mesh
-            position={[-0.11, -0.46, 0.38]}
-            rotation={[0.2, 0, 0]}
-            castShadow
-          >
-            <boxGeometry args={[0.15, 0.42, 0.16]} />
-            <meshStandardMaterial color={PANTS} roughness={0.62} />
-          </mesh>
-          <mesh
-            position={[0.11, -0.46, 0.38]}
-            rotation={[0.2, 0, 0]}
-            castShadow
-          >
-            <boxGeometry args={[0.15, 0.42, 0.16]} />
-            <meshStandardMaterial color={PANTS} roughness={0.62} />
-          </mesh>
-
-          <group ref={spine} position={[0, -0.02, 0]}>
-            {/* Torso + shoulders */}
-            <mesh position={[0, 0.3, 0.02]} rotation={[0.08, 0, 0]} castShadow>
-              <boxGeometry args={[0.44, 0.58, 0.26]} />
-              <meshStandardMaterial
-                color={SHIRT}
-                roughness={0.55}
-                metalness={0.05}
-              />
-            </mesh>
-            <mesh
-              position={[-0.28, 0.5, 0.02]}
-              rotation={[0, 0, 0.18]}
-              castShadow
-            >
-              <boxGeometry args={[0.16, 0.14, 0.2]} />
-              <meshStandardMaterial color={SHIRT} roughness={0.55} />
-            </mesh>
-            <mesh
-              position={[0.28, 0.5, 0.02]}
-              rotation={[0, 0, -0.18]}
-              castShadow
-            >
-              <boxGeometry args={[0.16, 0.14, 0.2]} />
-              <meshStandardMaterial color={SHIRT} roughness={0.55} />
-            </mesh>
-
-            {/* Neck + head + hair */}
-            <group ref={head} position={[0, 0.64, 0.04]}>
-              <mesh position={[0, 0.07, 0]} castShadow>
-                <cylinderGeometry args={[0.055, 0.065, 0.12, 10]} />
-                <meshStandardMaterial
-                  color={SKIN}
-                  roughness={0.55}
-                  metalness={0.04}
-                />
-              </mesh>
-              <mesh position={[0, 0.26, 0.02]} castShadow>
-                <sphereGeometry args={[0.16, 20, 20]} />
-                <meshStandardMaterial
-                  color={SKIN}
-                  roughness={0.52}
-                  metalness={0.04}
-                />
-              </mesh>
-              <mesh
-                position={[0, 0.34, -0.02]}
-                scale={[1, 0.55, 1.05]}
-                castShadow
+                position={[x, 0.82, 0]}
               >
-                <sphereGeometry args={[0.155, 18, 18]} />
-                <meshStandardMaterial color={HAIR} roughness={0.72} />
-              </mesh>
-            </group>
-
-            {/* Left arm (far, on the keyboard) */}
-            <group
-              ref={lArm}
-              position={[-0.32, 0.46, 0.04]}
-              rotation={[1.05, 0, 0.28]}
-            >
-              <mesh position={[0, -0.17, 0]} castShadow>
-                <boxGeometry args={[0.11, 0.34, 0.11]} />
-                <meshStandardMaterial color={SHIRT} roughness={0.55} />
-              </mesh>
-              <group
-                ref={lFore}
-                position={[0, -0.36, 0]}
-                rotation={[0.35, 0, 0]}
-              >
-                <mesh position={[0, -0.15, 0]} castShadow>
-                  <boxGeometry args={[0.1, 0.3, 0.1]} />
-                  <meshStandardMaterial color={SHIRT} roughness={0.55} />
-                </mesh>
-                <group ref={lHand} position={[0, -0.28, 0]}>
-                  <mesh castShadow>
-                    <boxGeometry args={[0.11, 0.08, 0.09]} />
-                    <meshStandardMaterial color={SKIN} roughness={0.55} />
-                  </mesh>
-                  {[-0.03, 0, 0.03].map((x) => (
-                    <mesh key={x} position={[x, -0.07, 0.01]} castShadow>
-                      <boxGeometry args={[0.025, 0.08, 0.03]} />
-                      <meshStandardMaterial color={SKIN} roughness={0.55} />
-                    </mesh>
-                  ))}
+                <Box
+                  size={[0.16, 0.42, 0.17]}
+                  position={[0, -0.2, 0]}
+                  color={PANTS}
+                />
+                <group
+                  ref={(g) => {
+                    knees.current[i] = g;
+                  }}
+                  position={[0, -0.41, 0]}
+                >
+                  <Box
+                    size={[0.14, 0.4, 0.15]}
+                    position={[0, -0.18, 0]}
+                    color={PANTS}
+                  />
+                  <Box
+                    size={[0.15, 0.08, 0.25]}
+                    position={[0, -0.37, 0.05]}
+                    color={SHOE}
+                  />
                 </group>
               </group>
+            ))}
+
+            <Box
+              size={[0.42, 0.62, 0.24]}
+              position={[0, 1.12, 0]}
+              color={SHIRT}
+            />
+            <Box
+              size={[0.425, 0.06, 0.245]}
+              position={[0, 0.84, 0]}
+              color={SHOE}
+            />
+            {/* Lanyard and ID card */}
+            <Box
+              size={[0.03, 0.26, 0.01]}
+              position={[0, 1.28, 0.125]}
+              color={palette.ember}
+            />
+            <Box
+              size={[0.11, 0.14, 0.012]}
+              position={[0, 1.1, 0.128]}
+              color="#e9e7e2"
+            />
+
+            <group ref={head} position={[0, 1.45, 0]}>
+              <Box
+                size={[0.11, 0.1, 0.11]}
+                position={[0, 0.01, 0]}
+                color={SKIN}
+              />
+              <mesh position={[0, 0.18, 0]}>
+                <sphereGeometry args={[0.155, 20, 20]} />
+                <meshStandardMaterial color={SKIN} roughness={0.55} />
+              </mesh>
+              <mesh position={[0, 0.25, -0.025]} scale={[1.04, 0.62, 1.06]}>
+                <sphereGeometry args={[0.158, 20, 20]} />
+                <meshStandardMaterial color={HAIR} roughness={0.75} />
+              </mesh>
             </group>
 
-            {/* Right arm (near, types then reaches for the mouse) */}
-            <group
-              ref={rArm}
-              position={[0.32, 0.46, 0.04]}
-              rotation={[1.05, 0, -0.22]}
-            >
-              <mesh position={[0, -0.17, 0]} castShadow>
-                <boxGeometry args={[0.11, 0.34, 0.11]} />
-                <meshStandardMaterial color={SHIRT} roughness={0.55} />
-              </mesh>
+            {[0.27, -0.27].map((x, i) => (
               <group
-                ref={rFore}
-                position={[0, -0.36, 0]}
-                rotation={[0.32, 0, 0]}
+                key={x}
+                ref={(g) => {
+                  shoulders.current[i] = g;
+                }}
+                position={[x, 1.36, 0]}
               >
-                <mesh position={[0, -0.15, 0]} castShadow>
-                  <boxGeometry args={[0.1, 0.3, 0.1]} />
-                  <meshStandardMaterial color={SHIRT} roughness={0.55} />
-                </mesh>
-                <group ref={rHand} position={[0, -0.28, 0]}>
-                  <mesh castShadow>
-                    <boxGeometry args={[0.11, 0.08, 0.09]} />
-                    <meshStandardMaterial color={SKIN} roughness={0.55} />
-                  </mesh>
-                  {[-0.03, 0, 0.03].map((x) => (
-                    <mesh key={x} position={[x, -0.07, 0.01]} castShadow>
-                      <boxGeometry args={[0.025, 0.08, 0.03]} />
-                      <meshStandardMaterial color={SKIN} roughness={0.55} />
-                    </mesh>
-                  ))}
+                <Box
+                  size={[0.11, 0.34, 0.12]}
+                  position={[0, -0.15, 0]}
+                  color={SHIRT}
+                />
+                <group
+                  ref={(g) => {
+                    elbows.current[i] = g;
+                  }}
+                  position={[0, -0.31, 0]}
+                >
+                  <Box
+                    size={[0.095, 0.29, 0.1]}
+                    position={[0, -0.13, 0]}
+                    color={SHIRT}
+                  />
+                  <Box
+                    size={[0.085, 0.11, 0.07]}
+                    position={[0, -0.32, 0]}
+                    color={SKIN}
+                  />
+                  {i === 0 ? (
+                    <group ref={tablet} position={[-0.11, -0.34, 0.05]}>
+                      <mesh rotation={[0.1, 0, 0]}>
+                        <boxGeometry args={[0.3, 0.025, 0.22]} />
+                        <meshStandardMaterial
+                          color="#22211f"
+                          emissive={palette.ember}
+                          emissiveIntensity={0.55}
+                        />
+                      </mesh>
+                    </group>
+                  ) : null}
                 </group>
               </group>
-            </group>
+            ))}
           </group>
         </group>
       </group>

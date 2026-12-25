@@ -4,6 +4,7 @@ export type SectionId =
   | "beginning"
   | "struggle"
   | "icici-prudential"
+  | "reachus"
   | "blackbox-learning"
   | "bca"
   | "perception"

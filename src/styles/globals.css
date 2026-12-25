@@ -456,58 +456,6 @@ html[data-gl="on"] .hero-pin {
     transform: rotate(18deg) translateY(9px);
   }
 }
-@keyframes flat-type-l {
-  0%,
-  40%,
-  100% {
-    transform: rotate(-16deg) translateY(0);
-  }
-  15%,
-  35% {
-    transform: rotate(-16deg) translateY(6px);
-  }
-}
-@keyframes flat-reach {
-  0%,
-  28%,
-  80%,
-  100% {
-    transform: rotate(18deg) translate(0, 0);
-  }
-  40%,
-  55% {
-    transform: rotate(8deg) translate(14px, 4px);
-  }
-  62% {
-    transform: rotate(8deg) translate(14px, 8px);
-  }
-}
-@keyframes flat-row {
-  0%,
-  20%,
-  100% {
-    opacity: 0.35;
-    width: 72%;
-  }
-  8%,
-  16% {
-    opacity: 1;
-    width: 86%;
-  }
-}
-@keyframes flat-bar {
-  0%,
-  30% {
-    transform: scaleX(0.2);
-  }
-  60%,
-  75% {
-    transform: scaleX(1);
-  }
-  100% {
-    transform: scaleX(0.25);
-  }
-}
 @keyframes flat-blink {
   0%,
   45% {
@@ -516,15 +464,6 @@ html[data-gl="on"] .hero-pin {
   50%,
   95% {
     opacity: 0;
-  }
-}
-@keyframes flat-pip {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
   }
 }
 @keyframes flat-spin {
@@ -602,161 +541,73 @@ html[data-gl="on"] .hero-pin {
   animation: flat-ember 1.6s ease-in-out 2s infinite;
 }
 
-.experience-flat {
-  min-height: 16rem;
+.experience-flat__led {
+  animation: flat-blink 1.4s steps(1, end) infinite;
 }
-.experience-flat__desk {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: 14%;
-  height: 6%;
-  background: #1c1b19;
-  border-radius: 2px;
+.experience-flat__packet {
+  animation: flat-packet 4s linear infinite;
 }
-.experience-flat__keyboard {
-  position: absolute;
-  left: 28%;
-  bottom: 16%;
-  width: 26%;
-  height: 4%;
-  background: #2a2a2a;
-  border-radius: 2px;
+.experience-flat__walker {
+  animation: flat-walk 12s ease-in-out infinite;
 }
-.experience-flat__mouse {
-  position: absolute;
-  left: 58%;
-  bottom: 16.5%;
-  width: 5%;
-  height: 3%;
-  background: #3a3a3a;
-  border-radius: 2px;
+.experience-flat__leg {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: flat-step 12s linear infinite;
 }
-.experience-flat__monitor {
-  position: absolute;
-  left: 52%;
-  bottom: 28%;
-  width: 36%;
-  aspect-ratio: 5 / 4;
-}
-.experience-flat__bezel {
-  position: absolute;
-  inset: 0;
-  background: #0c0c0c;
-  border-radius: 6px;
-}
-.experience-flat__pip {
-  position: absolute;
-  top: 5%;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #5a9a62;
-  animation: flat-pip 1.8s ease-in-out infinite;
-}
-.experience-flat__pip--a {
-  left: 18%;
-}
-.experience-flat__pip--b {
-  left: 50%;
-  background: var(--color-ember);
-  animation-delay: 0.4s;
-}
-.experience-flat__pip--c {
-  left: 78%;
-  animation-delay: 0.8s;
-}
-.experience-flat__screen {
-  position: absolute;
-  inset: 12% 8% 14%;
-  background: #1a120e;
-  border: 1px solid var(--color-ember);
-  display: flex;
-  flex-direction: column;
-  gap: 7%;
-  padding: 8%;
-}
-.experience-flat__row {
-  height: 12%;
-  background: var(--color-ember);
-  opacity: 0.4;
-  animation: flat-row 6s ease-in-out infinite;
-}
-.experience-flat__row--1 {
-  animation-delay: 1.2s;
-  width: 64%;
-}
-.experience-flat__row--2 {
-  animation-delay: 2.4s;
-}
-.experience-flat__row--3 {
-  animation-delay: 3.6s;
-  width: 58%;
-}
-.experience-flat__bar {
-  margin-top: auto;
-  height: 8%;
-  background: #2a2a2a;
-}
-.experience-flat__bar-fill {
-  display: block;
-  height: 100%;
-  width: 100%;
-  background: var(--color-ember);
-  transform-origin: left center;
-  transform: scaleX(0.2);
-  animation: flat-bar 6s cubic-bezier(0.77, 0, 0.18, 1) infinite;
-}
-.experience-flat__cursor {
-  position: absolute;
-  width: 2px;
-  height: 18%;
-  background: var(--color-ember);
-  left: 14%;
-  top: 22%;
-  animation: flat-blink 1s steps(1, end) infinite;
-}
-.experience-flat__figure {
-  position: absolute;
-  left: 22%;
-  bottom: 18%;
-  width: 28%;
-  height: 46%;
-}
-.experience-flat__head {
-  position: absolute;
-  left: 38%;
-  top: 0;
-  width: 28%;
-  aspect-ratio: 1;
-  background: #8a7c70;
-  border-radius: 50%;
-}
-.experience-flat__torso {
-  position: absolute;
-  left: 28%;
-  top: 26%;
-  width: 44%;
-  height: 48%;
-  background: #4a4540;
-  border-radius: 8px 8px 4px 4px;
+.experience-flat__leg--b {
+  animation-direction: reverse;
 }
 .experience-flat__arm {
-  position: absolute;
-  top: 30%;
-  width: 12%;
-  height: 48%;
-  background: #4a4540;
-  border-radius: 6px;
-  transform-origin: top center;
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: flat-work 0.8s ease-in-out infinite;
 }
-.experience-flat__arm--l {
-  left: 18%;
-  animation: flat-type-l 0.7s ease-in-out infinite;
+@keyframes flat-packet {
+  to {
+    transform: translateX(296px);
+  }
 }
-.experience-flat__arm--r {
-  right: 10%;
-  animation: flat-reach 6s cubic-bezier(0.77, 0, 0.18, 1) infinite;
+@keyframes flat-walk {
+  0%,
+  36%,
+  100% {
+    transform: translateX(-50px);
+  }
+  50%,
+  86% {
+    transform: translateX(80px);
+  }
+}
+@keyframes flat-step {
+  0%,
+  36%,
+  50%,
+  86%,
+  100% {
+    transform: rotate(0deg);
+  }
+  39%,
+  45%,
+  89%,
+  95% {
+    transform: rotate(18deg);
+  }
+  42%,
+  48%,
+  92%,
+  98% {
+    transform: rotate(-18deg);
+  }
+}
+@keyframes flat-work {
+  0%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  50% {
+    transform: rotate(-10deg);
+  }
 }
 
 .beginning-flat__line {
@@ -815,12 +666,11 @@ html[data-gl="on"] .hero-pin {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .experience-flat__arm--l,
-  .experience-flat__arm--r,
-  .experience-flat__row,
-  .experience-flat__bar-fill,
-  .experience-flat__cursor,
-  .experience-flat__pip,
+  .experience-flat__led,
+  .experience-flat__packet,
+  .experience-flat__walker,
+  .experience-flat__leg,
+  .experience-flat__arm,
   .hero-flat__page,
   .hero-flat__write,
   .hero-flat__ember,
